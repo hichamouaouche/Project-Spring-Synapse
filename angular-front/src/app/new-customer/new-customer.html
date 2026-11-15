@@ -1,0 +1,32 @@
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <a routerLink="/customers" class="btn btn-link px-0 mb-2"><i class="bi bi-arrow-left"></i> Retour aux clients</a>
+    <div class="card">
+      <div class="card-header bg-white fw-bold"><i class="bi bi-person-plus"></i> Nouveau client</div>
+      <div class="card-body">
+        @if (errorMessage()) {
+          <div class="alert alert-danger">{{ errorMessage() }}</div>
+        }
+        <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+          <div class="mb-3">
+            <label class="form-label" for="name">Nom</label>
+            <input id="name" class="form-control" formControlName="name" [class.is-invalid]="isInvalid('name')" />
+            <div class="invalid-feedback">Le nom est obligatoire (2 caractères minimum).</div>
+          </div>
+          <div class="mb-4">
+            <label class="form-label" for="email">Email</label>
+            <input id="email" type="email" class="form-control" formControlName="email" [class.is-invalid]="isInvalid('email')" />
+            <div class="invalid-feedback">Saisissez un email valide.</div>
+          </div>
+          <div class="d-flex justify-content-end gap-2">
+            <a routerLink="/customers" class="btn btn-outline-secondary">Annuler</a>
+            <button type="submit" class="btn btn-primary" [disabled]="saving()">
+              @if (saving()) { <span class="spinner-border spinner-border-sm"></span> }
+              Enregistrer
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,46 @@
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="card chat-card">
+      <div class="card-header bg-white d-flex align-items-center gap-2">
+        <i class="bi bi-robot fs-4 text-primary"></i>
+        <div>
+          <div class="fw-bold">Assistant E-Bank</div>
+          <div class="small text-muted">Spring AI · MCP · LLM</div>
+        </div>
+      </div>
+
+      <div class="card-body messages" #messagesBox>
+        @for (msg of messages(); track $index) {
+          <div class="d-flex mb-3" [class.justify-content-end]="msg.role === 'user'">
+            <div class="bubble" [class.bubble-user]="msg.role === 'user'"
+                 [class.bubble-bot]="msg.role === 'bot' && !msg.error" [class.bubble-error]="msg.error">
+              {{ msg.text }}
+            </div>
+          </div>
+        }
+        @if (loading()) {
+          <div class="d-flex mb-3">
+            <div class="bubble bubble-bot text-muted">
+              <span class="spinner-grow spinner-grow-sm"></span> L’assistant réfléchit…
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="card-footer bg-white">
+        <div class="d-flex flex-wrap gap-2 mb-2">
+          @for (s of suggestions; track s) {
+            <button class="btn btn-sm btn-outline-secondary" [disabled]="loading()" (click)="send(s)">{{ s }}</button>
+          }
+        </div>
+        <form class="input-group" (submit)="$event.preventDefault(); send()">
+          <input class="form-control" placeholder="Écrivez votre question…" [value]="question()"
+                 (input)="question.set($any($event.target).value)" [disabled]="loading()" />
+          <button class="btn btn-primary" type="submit" [disabled]="loading() || !question().trim()">
+            <i class="bi bi-send"></i>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

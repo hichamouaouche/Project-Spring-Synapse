@@ -1,3 +1,16 @@
-/* You can add global styles to this file, and also import other style files */
-@import "bootstrap/dist/css/bootstrap.min.css";
+/* Bootstrap est déjà chargé via angular.json ("styles") : on n'ajoute ici que les icônes */
 @import "bootstrap-icons/font/bootstrap-icons.min.css";
+
+body {
+  background-color: #f5f7fb;
+}
+
+.card {
+  border: none;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.font-monospace-sm {
+  font-family: var(--bs-font-monospace);
+  font-size: 0.8rem;
+}

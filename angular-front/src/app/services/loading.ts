@@ -1,11 +1,6 @@
-import {Injectable, Service, signal} from '@angular/core';
+import {Injectable, signal} from '@angular/core';
 
-@Injectable({
-  providedIn: 'root',
-})
-@Service()
+@Injectable({ providedIn: 'root' })
 export class Loading {
   loading = signal<boolean>(false);
-
-
 }

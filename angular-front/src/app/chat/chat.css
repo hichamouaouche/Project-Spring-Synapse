@@ -1,0 +1,30 @@
+.messages {
+  height: 55vh;
+  overflow-y: auto;
+  background-color: #f8f9fa;
+}
+
+.bubble {
+  max-width: 80%;
+  padding: 0.6rem 0.9rem;
+  border-radius: 1rem;
+  white-space: pre-wrap; /* garde les retours à la ligne du LLM */
+  word-break: break-word;
+}
+
+.bubble-user {
+  background-color: var(--bs-primary);
+  color: #fff;
+  border-bottom-right-radius: 0.25rem;
+}
+
+.bubble-bot {
+  background-color: #fff;
+  border: 1px solid var(--bs-border-color);
+  border-bottom-left-radius: 0.25rem;
+}
+
+.bubble-error {
+  background-color: var(--bs-danger-bg-subtle);
+  color: var(--bs-danger-text-emphasis);
+}

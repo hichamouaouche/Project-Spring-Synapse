@@ -1,0 +1,68 @@
+<div class="mb-4">
+  <h2 class="fw-bold">Tableau de bord</h2>
+  <p class="text-muted mb-0">Vue d'ensemble de la banque (données via la Gateway → Eureka → microservices).</p>
+</div>
+
+@switch (state().status) {
+  @case (RequestStatus.LOADING) {
+    <div class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="text-muted mt-2">Chargement…</p>
+    </div>
+  }
+  @case (RequestStatus.ERROR) {
+    <div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> {{ state().errorMessage }}</div>
+  }
+  @default {
+    @if (stats(); as s) {
+      <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-lg-3">
+          <div class="card h-100"><div class="card-body d-flex align-items-center gap-3">
+            <i class="bi bi-people stat-icon text-primary"></i>
+            <div><div class="text-muted small">Clients</div><div class="fs-3 fw-bold">{{ s.customers }}</div></div>
+          </div></div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <div class="card h-100"><div class="card-body d-flex align-items-center gap-3">
+            <i class="bi bi-wallet2 stat-icon text-success"></i>
+            <div><div class="text-muted small">Comptes</div><div class="fs-3 fw-bold">{{ s.accounts }}</div></div>
+          </div></div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <div class="card h-100"><div class="card-body d-flex align-items-center gap-3">
+            <i class="bi bi-cash-stack stat-icon text-warning"></i>
+            <div><div class="text-muted small">Solde total</div><div class="fs-5 fw-bold">{{ s.totalBalance | currency: 'MAD' }}</div></div>
+          </div></div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <div class="card h-100"><div class="card-body">
+            <div class="text-muted small mb-1">Répartition</div>
+            <div><span class="badge text-bg-primary">Courant</span> {{ s.current }}</div>
+            <div><span class="badge text-bg-success">Épargne</span> {{ s.saving }}</div>
+          </div></div>
+        </div>
+      </div>
+    }
+  }
+}
+
+<div class="row g-3">
+  <div class="col-md-4">
+    <a routerLink="/accounts" class="card h-100 text-decoration-none quick-link">
+      <div class="card-body"><i class="bi bi-list-ul fs-3 text-primary"></i>
+        <h5 class="mt-2">Comptes</h5><p class="text-muted mb-0">Consulter et rechercher les comptes bancaires.</p></div>
+    </a>
+  </div>
+  <div class="col-md-4">
+    <a routerLink="/customers" class="card h-100 text-decoration-none quick-link">
+      <div class="card-body"><i class="bi bi-people fs-3 text-success"></i>
+        <h5 class="mt-2">Clients</h5><p class="text-muted mb-0">Gérer les clients et leurs comptes.</p></div>
+    </a>
+  </div>
+  <div class="col-md-4">
+    <a routerLink="/chat" class="card h-100 text-decoration-none quick-link">
+      <div class="card-body"><i class="bi bi-robot fs-3 text-info"></i>
+        <h5 class="mt-2">Assistant IA</h5><p class="text-muted mb-0">Poser des questions au bot (MCP + LLM).</p></div>
+    </a>
+  </div>
+</div>

@@ -4,7 +4,10 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.tool.ToolCallbackProvider;
+
+import java.util.Map;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -22,6 +25,11 @@ public class EbankAIAgent {
                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
                 .defaultAdvisors(a -> a.param(ChatMemory.CONVERSATION_ID, "default"))
                 .defaultTools(tools)
+                // Groq + gpt-oss : ne pas renvoyer le raisonnement du modèle.
+                // Sinon Spring AI le réinjecte en "reasoning_content" dans le message
+                // assistant (appel d'outil MCP) et Groq rejette la requête (400).
+                .defaultOptions(OpenAiChatOptions.builder()
+                        .extraBody(Map.of("include_reasoning", false)))
                 .build();
     }
 

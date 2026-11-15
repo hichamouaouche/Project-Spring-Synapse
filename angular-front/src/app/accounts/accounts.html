@@ -1,26 +1,93 @@
-<div class="p-3">
-  @if (accounts$ | async; as state) {
-    @if (state.status === RequestStatus.ERROR) {
-      <div class="alert alert-danger">{{ state.errorMessage }}</div>
-    } @else {
-      <table class="table">
-        <thead>
-        <tr>
-          <th>ID</th> <th>Balance</th> <th>Date</th> <th>Type</th> <th>CustomerId</th>
-        </tr>
-        </thead>
-        <tbody>
-          @for (acc of state.accounts; track acc.id) {
-            <tr>
-              <td>{{acc.id}}</td>
-              <td>{{acc.balance}}</td>
-              <td>{{acc.creationAt}}</td>
-              <td>{{acc.type}}</td>
-              <td>{{acc.customerId}}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h2 class="fw-bold mb-0">Comptes bancaires</h2>
+    @if (customerId()) {
+      <span class="badge text-bg-info">Client : {{ customerName(+customerId()!) }}</span>
+      <a routerLink="/accounts" class="small ms-2">voir tous les comptes</a>
     }
-  }
+  </div>
+  <div class="d-flex gap-2">
+    <button class="btn btn-outline-secondary" (click)="load()" title="Rafraîchir">
+      <i class="bi bi-arrow-clockwise"></i>
+    </button>
+    <a class="btn btn-primary" routerLink="/accounts/new" [queryParams]="{ customerId: customerId() }">
+      <i class="bi bi-plus-circle"></i> Nouveau compte
+    </a>
+  </div>
 </div>
+
+<div class="card mb-3">
+  <div class="card-body row g-2">
+    <div class="col-md-6">
+      <div class="input-group">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input class="form-control" placeholder="Rechercher par id ou nom du client…"
+               [value]="keyword()" (input)="keyword.set($any($event.target).value)" />
+      </div>
+    </div>
+    <div class="col-md-4">
+      <select class="form-select" [value]="type()" (change)="type.set($any($event.target).value)">
+        <option value="">Tous les types</option>
+        @for (t of ACCOUNT_TYPES; track t.value) {
+          <option [value]="t.value">{{ t.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-md-2 d-grid">
+      <button class="btn btn-outline-secondary" (click)="resetFilters()">Réinitialiser</button>
+    </div>
+  </div>
+</div>
+
+@switch (state().status) {
+  @case (RequestStatus.LOADING) {
+    <div class="text-center py-5"><div class="spinner-border text-primary" role="status"></div></div>
+  }
+  @case (RequestStatus.ERROR) {
+    <div class="alert alert-danger d-flex justify-content-between align-items-center">
+      <span><i class="bi bi-exclamation-triangle"></i> {{ state().errorMessage }}</span>
+      <button class="btn btn-sm btn-outline-danger" (click)="load()">Réessayer</button>
+    </div>
+  }
+  @default {
+    <div class="card">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>ID</th><th>Type</th><th class="text-end">Solde</th><th>Date de création</th><th>Client</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (acc of filteredAccounts(); track acc.id) {
+              <tr>
+                <td class="font-monospace-sm" [title]="acc.id">{{ acc.id?.substring(0, 8) }}…</td>
+                <td>
+                  <span class="badge" [class.text-bg-primary]="acc.type === 'CURRENT-ACCOUNT'"
+                        [class.text-bg-success]="acc.type === 'SAVING-ACCOUNT'">{{ typeLabel(acc.type) }}</span>
+                </td>
+                <td class="text-end fw-semibold">{{ acc.balance | currency: 'MAD' }}</td>
+                <td>{{ acc.creationAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                <td><i class="bi bi-person"></i> {{ customerName(acc.customerId) }}</td>
+                <td class="text-end">
+                  <a class="btn btn-sm btn-outline-primary" [routerLink]="['/accounts', acc.id]">
+                    <i class="bi bi-eye"></i> Détails
+                  </a>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="text-center text-muted py-4">Aucun compte trouvé.</td></tr>
+            }
+          </tbody>
+          <tfoot class="table-light">
+            <tr>
+              <td colspan="2" class="fw-semibold">{{ filteredAccounts().length }} compte(s)</td>
+              <td class="text-end fw-bold">{{ totalBalance() | currency: 'MAD' }}</td>
+              <td colspan="3"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  }
+}
