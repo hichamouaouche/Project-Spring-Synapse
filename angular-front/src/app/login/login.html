@@ -1,0 +1,82 @@
+<div class="login-page">
+  <div class="login-card card overflow-hidden">
+    <div class="row g-0">
+      <!-- Panneau de présentation -->
+      <div class="col-md-6 brand-panel d-none d-md-flex flex-column justify-content-between p-5">
+        <div class="fs-3 fw-bold"><i class="bi bi-bank2 me-2"></i>E-Bank</div>
+        <div>
+          <h2 class="fw-bold mb-3">Votre banque, pilotée par des microservices.</h2>
+          <ul class="list-unstyled feature-list mb-0">
+            <li><i class="bi bi-diagram-3"></i> Spring Cloud : Eureka, Gateway, OpenFeign</li>
+            <li><i class="bi bi-shield-check"></i> Résilience avec Circuit Breaker</li>
+            <li><i class="bi bi-robot"></i> Assistant intelligent (Spring AI + MCP)</li>
+          </ul>
+        </div>
+        <div class="small opacity-75">Master SDIA · ENSET Mohammedia</div>
+      </div>
+
+      <!-- Formulaire -->
+      <div class="col-md-6 p-4 p-lg-5 bg-body">
+        <div class="d-flex justify-content-between align-items-start mb-4">
+          <div>
+            <h3 class="fw-bold mb-1">Connexion</h3>
+            <p class="text-body-secondary mb-0">Accédez à votre espace E-Bank.</p>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="theme.toggle()"
+                  [title]="theme.theme() === 'dark' ? 'Mode clair' : 'Mode sombre'">
+            <i class="bi" [class.bi-sun]="theme.theme() === 'dark'" [class.bi-moon-stars]="theme.theme() === 'light'"></i>
+          </button>
+        </div>
+
+        @if (errorMessage()) {
+          <div class="alert alert-danger py-2" role="alert">
+            <i class="bi bi-exclamation-circle"></i> {{ errorMessage() }}
+          </div>
+        }
+
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <div class="mb-3">
+            <label class="form-label" for="username">Nom d'utilisateur</label>
+            <div class="input-group has-validation">
+              <span class="input-group-text"><i class="bi bi-person"></i></span>
+              <input id="username" class="form-control" formControlName="username" autocomplete="username"
+                     [class.is-invalid]="isInvalid('username')" />
+              <div class="invalid-feedback">Le nom d'utilisateur est obligatoire.</div>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label" for="password">Mot de passe</label>
+            <div class="input-group has-validation">
+              <span class="input-group-text"><i class="bi bi-lock"></i></span>
+              <input id="password" class="form-control" formControlName="password" autocomplete="current-password"
+                     [type]="showPassword() ? 'text' : 'password'" [class.is-invalid]="isInvalid('password')" />
+              <button class="btn btn-outline-secondary" type="button" (click)="showPassword.set(!showPassword())"
+                      [title]="showPassword() ? 'Masquer' : 'Afficher'">
+                <i class="bi" [class.bi-eye-slash]="showPassword()" [class.bi-eye]="!showPassword()"></i>
+              </button>
+              <div class="invalid-feedback">Le mot de passe est obligatoire.</div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100 py-2">
+            <i class="bi bi-box-arrow-in-right"></i> Se connecter
+          </button>
+        </form>
+
+        <div class="demo-box mt-4 p-3 rounded">
+          <div class="small fw-semibold mb-2"><i class="bi bi-info-circle"></i> Comptes de démonstration</div>
+          @for (u of demoUsers; track u.username) {
+            <button type="button" class="btn btn-sm btn-outline-secondary w-100 text-start mb-1 d-flex justify-content-between"
+                    (click)="fill(u.username, u.password)">
+              <span><code>{{ u.username }}</code> / <code>{{ u.password }}</code></span>
+              <span class="badge" [class.text-bg-danger]="u.role === 'ADMIN'" [class.text-bg-secondary]="u.role === 'USER'">
+                {{ u.role }}
+              </span>
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,6 +1,6 @@
 <div class="mb-4">
-  <h2 class="fw-bold">Tableau de bord</h2>
-  <p class="text-muted mb-0">Vue d'ensemble de la banque (données via la Gateway → Eureka → microservices).</p>
+  <h2 class="fw-bold">Bonjour, {{ auth.user()?.fullName }}</h2>
+  <p class="text-body-secondary mb-0">Tableau de bord : vue d'ensemble de la banque (données via la Gateway → Eureka → microservices).</p>
 </div>
 
 @switch (state().status) {

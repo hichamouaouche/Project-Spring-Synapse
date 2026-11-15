@@ -9,6 +9,7 @@ import { Account } from '../model/account.model';
 import { Customer } from '../model/customer.model';
 import { DataState, RequestStatus } from '../model/state.model';
 import { httpErrorMessage } from '../utils/http-error';
+import { AuthService } from '../services/auth.service';
 
 type HomeData = { accounts: Account[]; customers: Customer[] };
 
@@ -22,6 +23,7 @@ export class Home {
   protected readonly RequestStatus = RequestStatus;
   private accountService = inject(AccountService);
   private customerService = inject(CustomerService);
+  protected readonly auth = inject(AuthService);
 
   // forkJoin : on attend les deux réponses (comptes + clients) en parallèle
   protected readonly state = toSignal(

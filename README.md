@@ -67,7 +67,7 @@ L'assistant est accessible depuis trois canaux : l'interface web Angular, une AP
 - Transformer les services métier en **serveurs MCP** pour qu'un LLM puisse les utiliser comme outils.
 - Construire un **agent IA** avec **Spring AI** : client MCP, mémoire de conversation et prompt système.
 - Connecter l'agent à **Discord** (et Telegram).
-- Développer un **frontend Angular** moderne qui consomme l'ensemble via la Gateway.
+- Développer un **frontend Angular** moderne qui consomme l'ensemble via la Gateway, avec page de connexion, gestion des rôles et mode sombre.
 
 ---
 
@@ -137,7 +137,7 @@ flowchart LR
 | Persistance | Spring Data JPA, base H2 en mémoire |
 | Documentation API | springdoc-openapi (Swagger UI) |
 | Bots | Discord (JDA + `spring-boot-starter-discord`), Telegram (`telegrambots` 10.3.0) |
-| Frontend | Angular 22 (composants standalone, signals), Bootstrap 5.3, Bootstrap Icons |
+| Frontend | Angular 22 (composants standalone, signals), Bootstrap 5.3, Bootstrap Icons, marked (rendu Markdown), Vitest (tests unitaires) |
 | Outils | Maven, IntelliJ IDEA, Postman, Git / GitHub |
 
 ---
@@ -171,9 +171,11 @@ ebank-ms-app/
 │       └── telegram/TelegramBot.java
 ├── angular-front/            # Application Angular
 │   └── src/app/
+│       ├── login/                                (page de connexion)
 │       ├── home/  customers/  new-customer/
 │       ├── accounts/  account-details/  new-account/
 │       ├── chat/
+│       ├── guards/                               (authGuard, adminGuard, guestGuard)
 │       ├── services/  model/  config/  utils/
 └── Scren/                    # Captures d'écran utilisées dans ce rapport
 ```
@@ -444,7 +446,7 @@ Les outils exposés ont été vérifiés avec le client MCP de **Postman** :
 
 ## 8. Frontend Angular
 
-Le frontend est développé avec **Angular 22** (composants standalone, signals) et **Bootstrap 5**. Toutes les requêtes passent par la Gateway :
+Le frontend est développé avec **Angular 22** (composants standalone, signals, nouveau control flow `@if` / `@for`) et **Bootstrap 5.3**. Toutes les requêtes passent par la Gateway :
 
 ```typescript
 export const GATEWAY_URL = 'http://localhost:9999';
@@ -458,56 +460,117 @@ export const API = {
 
 **Routes de l'application :**
 
-| Route | Composant | Rôle |
-|---|---|---|
-| `/` | `Home` | Tableau de bord (statistiques) |
-| `/customers` | `Customers` | Liste et recherche des clients |
-| `/customers/new` | `NewCustomer` | Formulaire de création d'un client |
-| `/accounts` | `Accounts` | Liste et recherche des comptes |
-| `/accounts/new` | `NewAccount` | Formulaire de création d'un compte |
-| `/accounts/:id` | `AccountDetails` | Détail d'un compte et de son titulaire |
-| `/chat` | `Chat` | Assistant IA |
+| Route | Composant | Accès | Rôle |
+|---|---|---|---|
+| `/login` | `Login` | public | Page de connexion |
+| `/` | `Home` | connecté | Tableau de bord (statistiques) |
+| `/customers` | `Customers` | connecté | Liste et recherche des clients |
+| `/customers/new` | `NewCustomer` | **ADMIN** | Formulaire de création d'un client |
+| `/accounts` | `Accounts` | connecté | Liste et recherche des comptes |
+| `/accounts/new` | `NewAccount` | **ADMIN** | Formulaire de création d'un compte |
+| `/accounts/:id` | `AccountDetails` | connecté | Détail d'un compte et de son titulaire |
+| `/chat` | `Chat` | connecté | Assistant IA |
 
 **Organisation du code :**
-- `services/` : `CustomerService`, `AccountService`, `ChatService` (appels HTTP), `Loading` (indicateur de chargement global basé sur un signal) ;
-- `model/` : interfaces `Customer`, `Account`, et un type générique `DataState<T>` (LOADING / SUCCESS / ERROR) pour gérer l'état de chaque requête ;
-- `utils/http-error.ts` : transforme les erreurs HTTP en messages clairs pour l'utilisateur (service injoignable, service non enregistré dans Eureka, message renvoyé par le backend…).
+- `services/` : `CustomerService`, `AccountService`, `ChatService` (appels HTTP), `AuthService` (session et rôles), `ThemeService` (mode clair / sombre), `Loading` (indicateur de chargement global) ;
+- `guards/auth.guard.ts` : `authGuard`, `adminGuard` et `guestGuard` (protection des routes) ;
+- `model/` : interfaces `Customer`, `Account`, `AppUser`, et un type générique `DataState<T>` (LOADING / SUCCESS / ERROR) pour gérer l'état de chaque requête ;
+- `utils/http-error.ts` : transforme les erreurs HTTP en messages clairs (service injoignable, service non enregistré dans Eureka, message renvoyé par le backend…) ;
+- `utils/markdown.pipe.ts` : convertit en HTML les réponses Markdown de l'assistant (librairie `marked`).
 
-### Tableau de bord
+### 8.1 Authentification et rôles
+
+Le backend ne disposant pas encore d'un serveur d'identité, l'authentification est gérée **côté frontend** avec deux comptes de démonstration définis dans `config/users.config.ts` :
+
+| Utilisateur | Mot de passe | Rôle | Droits |
+|---|---|---|---|
+| `admin` | `admin123` | ADMIN | Consultation + création de clients et de comptes |
+| `user` | `user123` | USER | Consultation uniquement |
+
+Le fonctionnement repose sur trois éléments :
+
+- **`AuthService`** : garde l'utilisateur connecté dans un *signal* et le sauvegarde dans le `sessionStorage`, pour que la session survive à un rechargement de la page ;
+- **les guards** : `authGuard` protège toutes les pages et redirige vers `/login?returnUrl=...` ; après connexion, l'utilisateur revient sur la page demandée. `adminGuard` réserve les pages de création au rôle ADMIN, et `guestGuard` évite d'afficher le login à un utilisateur déjà connecté ;
+- **l'interface** : les boutons de création (« Nouveau client », « Nouveau compte », « + Compte ») ne sont affichés que pour un ADMIN.
+
+```typescript
+export const authGuard: CanActivateFn = (_route, state) => {
+  const auth = inject(AuthService);
+  return auth.isAuthenticated()
+    ? true
+    : inject(Router).createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
+};
+```
+
+> Cette authentification protège la navigation dans l'interface mais pas les API elles-mêmes. Une sécurisation complète passerait par Keycloak (OAuth2 / JWT) au niveau de la Gateway (voir [Perspectives](#12-conclusion-et-perspectives)).
+
+![Page de connexion](Scren/28-front-login.png)
+
+*Figure 3 : Page de connexion. Les comptes de démonstration peuvent être sélectionnés d'un clic.*
+
+![Erreur de connexion](Scren/29-front-login-erreur.png)
+
+*Figure 4 : Message affiché en cas d'identifiants incorrects.*
+
+![Menu utilisateur](Scren/30-front-menu-utilisateur.png)
+
+*Figure 5 : Une fois connecté, la barre de navigation affiche le nom de l'utilisateur, son rôle et le bouton de déconnexion.*
+
+![Utilisateur en lecture seule](Scren/33-front-user-clients-lecture-seule.png)
+
+*Figure 6 : Connecté avec le rôle USER : les boutons de création ont disparu de la liste des clients.*
+
+### 8.2 Tableau de bord
 
 ![Accueil](Scren/21-front-accueil.png)
 
-*Figure 3 : Statistiques calculées à partir des données des microservices : nombre de clients, de comptes, solde total, répartition courant / épargne.*
+*Figure 7 : Statistiques calculées à partir des données des microservices : nombre de clients, de comptes, solde total, répartition courant / épargne.*
 
-### Gestion des clients
+### 8.3 Gestion des clients
 
 ![Liste des clients](Scren/22-front-liste-clients.png)
 
-*Figure 4 : Liste des clients avec recherche, nombre de comptes par client et accès rapide à leurs comptes.*
+*Figure 8 : Liste des clients avec recherche, nombre de comptes par client et accès rapide à leurs comptes.*
 
 ![Nouveau client](Scren/23-front-nouveau-client.png)
 
-*Figure 5 : Formulaire de création d'un client.*
+*Figure 9 : Formulaire de création d'un client (réservé à l'ADMIN), avec validation des champs.*
 
-### Gestion des comptes
+### 8.4 Gestion des comptes
 
 ![Liste des comptes](Scren/24-front-liste-comptes.png)
 
-*Figure 6 : Liste des comptes bancaires.*
+*Figure 10 : Liste des comptes bancaires avec recherche, filtre par type et total des soldes.*
 
 ![Détail d'un compte](Scren/25-front-detail-compte.png)
 
-*Figure 7 : Détail d'un compte. Les informations du titulaire sont récupérées par ebank-service via OpenFeign.*
+*Figure 11 : Détail d'un compte. Les informations du titulaire sont récupérées par ebank-service via OpenFeign.*
 
 ![Nouveau compte](Scren/26-front-nouveau-compte.png)
 
-*Figure 8 : Formulaire de création d'un compte.*
+*Figure 12 : Formulaire de création d'un compte (réservé à l'ADMIN), avec le client présélectionné.*
 
-### Assistant IA
+### 8.5 Assistant IA
+
+L'interface de chat affiche les réponses de l'assistant **au format Markdown** : les tableaux, le gras et les listes produits par le LLM sont rendus en HTML grâce au pipe `markdown`. Le HTML généré est injecté via `[innerHTML]`, qu'Angular nettoie automatiquement (protection contre l'injection de scripts).
+
+Autres fonctionnalités : suggestions de questions, heure de chaque message, copie d'une réponse dans le presse-papiers, bouton pour démarrer une nouvelle conversation, et animation pendant que l'assistant prépare sa réponse.
 
 ![Assistant IA](Scren/27-front-chat-assistant.png)
 
-*Figure 9 : L'assistant répond à « Quel est le solde total des comptes épargne du client 1 ? » en appelant les outils MCP d'ebank-service puis en calculant le total.*
+*Figure 13 : L'assistant répond à « Quel est le solde total des comptes épargne du client 1 ? » en appelant les outils MCP d'ebank-service ; la réponse contient un vrai tableau.*
+
+### 8.6 Mode sombre
+
+Un bouton de la barre de navigation bascule entre thème clair et thème sombre, en s'appuyant sur l'attribut `data-bs-theme` de Bootstrap 5.3. Le choix est mémorisé dans le navigateur ; par défaut, le thème du système est utilisé.
+
+![Accueil en mode sombre](Scren/31-front-accueil-mode-sombre.png)
+
+*Figure 14 : Tableau de bord en mode sombre.*
+
+![Assistant en mode sombre](Scren/32-front-chat-mode-sombre.png)
+
+*Figure 15 : Assistant en mode sombre.*
 
 ---
 
@@ -554,7 +617,7 @@ cd angular-front && npm install && ng serve
 
 | Interface | URL |
 |---|---|
-| Application Angular | http://localhost:4200 |
+| Application Angular | http://localhost:4200 (connexion : `admin` / `admin123` ou `user` / `user123`) |
 | Tableau de bord Eureka | http://localhost:8761 |
 | Swagger customer-service | http://localhost:8056/swagger-ui/index.html |
 | Swagger ebank-service | http://localhost:8057/swagger-ui/index.html |
@@ -571,85 +634,85 @@ Tous les endpoints ont été testés avec **Swagger UI** (bouton *Try it out* pu
 
 ![Swagger customer-service](Scren/02-customer-service-swagger.png)
 
-*Figure 10 : Documentation OpenAPI de customer-service.*
+*Figure 16 : Documentation OpenAPI de customer-service.*
 
 ![GET /customers](Scren/03-customer-service-GET-customers.png)
 
-*Figure 11 : `GET /customers` : liste des clients (HTTP 200).*
+*Figure 17 : `GET /customers` : liste des clients (HTTP 200).*
 
 ![GET /customers/{id}](Scren/04-customer-service-GET-customer-by-id.png)
 
-*Figure 12 : `GET /customers/1` : un client par identifiant (HTTP 200).*
+*Figure 18 : `GET /customers/1` : un client par identifiant (HTTP 200).*
 
 ![POST /customers](Scren/05-customer-service-POST-customer.png)
 
-*Figure 13 : `POST /customers` : création de la cliente « Sara » ; l'identifiant 4 est généré automatiquement (HTTP 200).*
+*Figure 19 : `POST /customers` : création de la cliente « Sara » ; l'identifiant 4 est généré automatiquement (HTTP 200).*
 
 ### 10.2 Ebank Service
 
 ![Swagger ebank-service](Scren/06-ebank-service-swagger.png)
 
-*Figure 14 : Documentation OpenAPI d'ebank-service.*
+*Figure 20 : Documentation OpenAPI d'ebank-service.*
 
 ![GET /accounts](Scren/07-ebank-service-GET-accounts.png)
 
-*Figure 15 : `GET /accounts` : liste des comptes (HTTP 200).*
+*Figure 21 : `GET /accounts` : liste des comptes (HTTP 200).*
 
 ![GET /accounts/{id}](Scren/08-ebank-service-GET-account-by-id.png)
 
-*Figure 16 : `GET /accounts/{id}` : le compte est renvoyé avec l'objet `customer` complété via OpenFeign (HTTP 200).*
+*Figure 22 : `GET /accounts/{id}` : le compte est renvoyé avec l'objet `customer` complété via OpenFeign (HTTP 200).*
 
 ![POST /accounts](Scren/09-ebank-service-POST-account.png)
 
-*Figure 17 : `POST /accounts` : création d'un compte épargne pour le client 1 ; l'UUID et la date sont générés côté serveur (HTTP 200).*
+*Figure 23 : `POST /accounts` : création d'un compte épargne pour le client 1 ; l'UUID et la date sont générés côté serveur (HTTP 200).*
 
 ### 10.3 Gateway
 
 ![Clients via la Gateway](Scren/13-gateway-customers.png)
 
-*Figure 18 : Accès aux clients via `http://localhost:9999/CUSTOMER-SERVICE/customers` : la Gateway route la requête grâce à Eureka.*
+*Figure 24 : Accès aux clients via `http://localhost:9999/CUSTOMER-SERVICE/customers` : la Gateway route la requête grâce à Eureka.*
 
 ![Comptes via la Gateway](Scren/14-gateway-accounts.png)
 
-*Figure 19 : Accès aux comptes via `http://localhost:9999/EBANK-SERVICE/accounts`.*
+*Figure 25 : Accès aux comptes via `http://localhost:9999/EBANK-SERVICE/accounts`.*
 
 ### 10.4 Ebank Bot : API de l'assistant
 
 ![Swagger ebank-bot](Scren/10-ebank-bot-swagger.png)
 
-*Figure 20 : Documentation OpenAPI d'ebank-bot.*
+*Figure 26 : Documentation OpenAPI d'ebank-bot.*
 
 ![Chat : liste des clients](Scren/11-ebank-bot-GET-chat-clients.png)
 
-*Figure 21 : « Liste tous les clients » : le LLM appelle l'outil MCP `getAllCustomers` de customer-service et met le résultat en forme dans un tableau.*
+*Figure 27 : « Liste tous les clients » : le LLM appelle l'outil MCP `getAllCustomers` de customer-service et met le résultat en forme dans un tableau.*
 
 ![Chat : comptes d'un client](Scren/12-ebank-bot-GET-chat-comptes.png)
 
-*Figure 22 : « Quels sont les comptes du client 1 ? » : appel de l'outil MCP d'ebank-service et filtrage par client.*
+*Figure 28 : « Quels sont les comptes du client 1 ? » : appel de l'outil MCP d'ebank-service et filtrage par client.*
 
 ### 10.5 Mémoire de conversation
 
 ![Présentation](Scren/15-ebank-bot-memoire-presentation.png)
 
-*Figure 23 : Premier message : l'utilisateur se présente.*
+*Figure 29 : Premier message : l'utilisateur se présente.*
 
 ![Rappel du nom](Scren/16-ebank-bot-memoire-rappel-nom.png)
 
-*Figure 24 : Deuxième message, dans une requête séparée : l'assistant se souvient du nom grâce à `MessageChatMemoryAdvisor`.*
+*Figure 30 : Deuxième message, dans une requête séparée : l'assistant se souvient du nom grâce à `MessageChatMemoryAdvisor`.*
 
 ### 10.6 Bot Discord
 
 ![Discord : clients](Scren/18-discord-liste-clients.png)
 
-*Figure 25 : Conversation privée avec `ebank-bot` sur Discord : liste des clients, puis la même liste demandée sous forme de tableau.*
+*Figure 31 : Conversation privée avec `ebank-bot` sur Discord : liste des clients, puis la même liste demandée sous forme de tableau.*
 
 ![Discord : comptes](Scren/19-discord-liste-comptes.png)
 
-*Figure 26 : Liste des comptes bancaires de tous les clients.*
+*Figure 32 : Liste des comptes bancaires de tous les clients.*
 
 ![Discord : hors sujet](Scren/20-discord-question-hors-sujet.png)
 
-*Figure 27 : À la question hors sujet « je veux manger », l'assistant répond « JE NE SAIS PAS », comme le demande son prompt système.*
+*Figure 33 : À la question hors sujet « je veux manger », l'assistant répond « JE NE SAIS PAS », comme le demande son prompt système.*
 
 ---
 
@@ -675,19 +738,19 @@ Ce projet a permis de mettre en œuvre, de bout en bout, une application distrib
 - une **documentation et des tests** des API avec Swagger ;
 - l'intégration d'un **agent IA** capable d'agir sur les données réelles grâce au protocole **MCP**, sans modifier la logique métier des services ;
 - trois canaux d'accès à cet agent : **web**, **REST** et **Discord**, plus **Telegram** prêt à activer ;
-- un **frontend Angular** qui consomme l'ensemble via un point d'entrée unique.
+- un **frontend Angular** qui consomme l'ensemble via un point d'entrée unique, avec connexion, rôles ADMIN / USER, rendu Markdown des réponses de l'assistant et mode sombre.
 
 L'un des enseignements principaux concerne la portabilité : grâce à l'API compatible OpenAI, changer de fournisseur de LLM n'a demandé que de la configuration. Les erreurs rencontrées ont aussi montré l'importance de bien comprendre ce que le framework envoie réellement sur le réseau.
 
 **Perspectives d'amélioration :**
 
-- **Sécurité** : authentification et autorisation avec Keycloak (OAuth2 / JWT) au niveau de la Gateway.
+- **Sécurité** : remplacer l'authentification de démonstration du frontend par Keycloak (OAuth2 / JWT), avec vérification des jetons au niveau de la Gateway et des microservices.
 - **Configuration centralisée** : Spring Cloud Config Server (la dépendance est déjà présente mais désactivée).
 - **Persistance** : remplacer H2 par MySQL ou PostgreSQL.
 - **Conteneurisation** : un `Dockerfile` par service et un `docker-compose.yml`, puis un déploiement Kubernetes.
 - **CI/CD** : pipeline GitHub Actions (build, tests, images Docker).
 - **Observabilité** : traces distribuées (Micrometer Tracing, Zipkin) et métriques (Prometheus, Grafana).
-- **Frontend** : rendu Markdown des réponses de l'assistant (tableaux, gras) et harmonisation de la devise affichée (MAD dans l'interface, € dans certaines réponses du bot).
+- **Frontend** : harmoniser la devise affichée (MAD dans l'interface, € dans certaines réponses du bot) et alléger le bundle (chargement différé des pages).
 - **Mémoire** : persister l'historique des conversations dans une base plutôt qu'en mémoire.
 
 ---

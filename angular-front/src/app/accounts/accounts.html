@@ -10,9 +10,11 @@
     <button class="btn btn-outline-secondary" (click)="load()" title="Rafraîchir">
       <i class="bi bi-arrow-clockwise"></i>
     </button>
-    <a class="btn btn-primary" routerLink="/accounts/new" [queryParams]="{ customerId: customerId() }">
-      <i class="bi bi-plus-circle"></i> Nouveau compte
-    </a>
+    @if (auth.isAdmin()) {
+      <a class="btn btn-primary" routerLink="/accounts/new" [queryParams]="{ customerId: customerId() }">
+        <i class="bi bi-plus-circle"></i> Nouveau compte
+      </a>
+    }
   </div>
 </div>
 
@@ -53,7 +55,7 @@
     <div class="card">
       <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
-          <thead class="table-light">
+          <thead class="app-table-head">
             <tr>
               <th>ID</th><th>Type</th><th class="text-end">Solde</th><th>Date de création</th><th>Client</th><th></th>
             </tr>
@@ -79,7 +81,7 @@
               <tr><td colspan="6" class="text-center text-muted py-4">Aucun compte trouvé.</td></tr>
             }
           </tbody>
-          <tfoot class="table-light">
+          <tfoot class="app-table-head">
             <tr>
               <td colspan="2" class="fw-semibold">{{ filteredAccounts().length }} compte(s)</td>
               <td class="text-end fw-bold">{{ totalBalance() | currency: 'MAD' }}</td>

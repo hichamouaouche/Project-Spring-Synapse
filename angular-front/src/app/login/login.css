@@ -1,0 +1,35 @@
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: radial-gradient(circle at 20% 20%, rgba(13, 110, 253, 0.18), transparent 45%),
+    radial-gradient(circle at 80% 80%, rgba(25, 135, 84, 0.15), transparent 45%), var(--bs-body-bg);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 960px;
+  border-radius: 1rem;
+  box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.12);
+}
+
+.brand-panel {
+  color: #fff;
+  background: linear-gradient(135deg, #0d6efd 0%, #0a3d91 100%);
+  min-height: 520px;
+}
+
+.feature-list li {
+  margin-bottom: 0.6rem;
+}
+
+.feature-list i {
+  margin-right: 0.5rem;
+}
+
+.demo-box {
+  background-color: var(--bs-tertiary-bg);
+  border: 1px dashed var(--bs-border-color);
+}

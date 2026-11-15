@@ -5,6 +5,7 @@ import { AccountService } from '../services/account.service';
 import { Customer } from '../model/customer.model';
 import { DataState, RequestStatus } from '../model/state.model';
 import { httpErrorMessage } from '../utils/http-error';
+import { AuthService } from '../services/auth.service';
 
 @Component({
   selector: 'app-customers',
@@ -15,6 +16,7 @@ export class Customers {
   protected readonly RequestStatus = RequestStatus;
   private customerService = inject(CustomerService);
   private accountService = inject(AccountService);
+  protected readonly auth = inject(AuthService);
 
   protected readonly state = signal<DataState<Customer[]>>({ status: RequestStatus.LOADING });
   protected readonly accountsCount = signal(new Map<number, number>());

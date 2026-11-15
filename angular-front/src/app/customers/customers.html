@@ -2,7 +2,9 @@
   <h2 class="fw-bold mb-0">Clients</h2>
   <div class="d-flex gap-2">
     <button class="btn btn-outline-secondary" (click)="load()" title="Rafraîchir"><i class="bi bi-arrow-clockwise"></i></button>
-    <a class="btn btn-primary" routerLink="/customers/new"><i class="bi bi-person-plus"></i> Nouveau client</a>
+    @if (auth.isAdmin()) {
+      <a class="btn btn-primary" routerLink="/customers/new"><i class="bi bi-person-plus"></i> Nouveau client</a>
+    }
   </div>
 </div>
 
@@ -26,7 +28,7 @@
     <div class="card">
       <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
-          <thead class="table-light">
+          <thead class="app-table-head">
             <tr><th>ID</th><th>Nom</th><th>Email</th><th class="text-center">Comptes</th><th></th></tr>
           </thead>
           <tbody>
@@ -40,9 +42,11 @@
                   <a class="btn btn-sm btn-outline-primary me-1" routerLink="/accounts" [queryParams]="{ customerId: c.id }">
                     <i class="bi bi-wallet2"></i> Comptes
                   </a>
-                  <a class="btn btn-sm btn-outline-success" routerLink="/accounts/new" [queryParams]="{ customerId: c.id }">
-                    <i class="bi bi-plus"></i> Compte
-                  </a>
+                  @if (auth.isAdmin()) {
+                    <a class="btn btn-sm btn-outline-success" routerLink="/accounts/new" [queryParams]="{ customerId: c.id }">
+                      <i class="bi bi-plus"></i> Compte
+                    </a>
+                  }
                 </td>
               </tr>
             } @empty {

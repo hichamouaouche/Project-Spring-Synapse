@@ -1,52 +1,88 @@
-<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
-  <div class="container">
-    <a class="navbar-brand fw-bold" routerLink="/">
-      <i class="bi bi-bank2 me-1"></i> E-Bank
-    </a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
-            aria-controls="mainNav" aria-expanded="false" aria-label="Menu">
-      <span class="navbar-toggler-icon"></span>
-    </button>
+@if (auth.user(); as user) {
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm sticky-top">
+    <div class="container">
+      <a class="navbar-brand fw-bold" routerLink="/">
+        <i class="bi bi-bank2 me-1"></i> E-Bank
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+              aria-controls="mainNav" aria-expanded="false" aria-label="Menu">
+        <span class="navbar-toggler-icon"></span>
+      </button>
 
-    <div class="collapse navbar-collapse" id="mainNav">
-      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
-            <i class="bi bi-speedometer2"></i> Accueil
-          </a>
-        </li>
-        <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-            <i class="bi bi-wallet2"></i> Comptes
-          </a>
-          <ul class="dropdown-menu">
-            <li><a class="dropdown-item" routerLink="/accounts"><i class="bi bi-list-ul"></i> Liste des comptes</a></li>
-            <li><a class="dropdown-item" routerLink="/accounts/new"><i class="bi bi-plus-circle"></i> Nouveau compte</a></li>
-          </ul>
-        </li>
-        <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-            <i class="bi bi-people"></i> Clients
-          </a>
-          <ul class="dropdown-menu">
-            <li><a class="dropdown-item" routerLink="/customers"><i class="bi bi-list-ul"></i> Liste des clients</a></li>
-            <li><a class="dropdown-item" routerLink="/customers/new"><i class="bi bi-person-plus"></i> Nouveau client</a></li>
-          </ul>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/chat" routerLinkActive="active">
-            <i class="bi bi-robot"></i> Assistant IA
-          </a>
-        </li>
-      </ul>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li class="nav-item">
+            <a class="nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+              <i class="bi bi-speedometer2"></i> Accueil
+            </a>
+          </li>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="bi bi-wallet2"></i> Comptes
+            </a>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" routerLink="/accounts"><i class="bi bi-list-ul"></i> Liste des comptes</a></li>
+              @if (auth.isAdmin()) {
+                <li><a class="dropdown-item" routerLink="/accounts/new"><i class="bi bi-plus-circle"></i> Nouveau compte</a></li>
+              }
+            </ul>
+          </li>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="bi bi-people"></i> Clients
+            </a>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" routerLink="/customers"><i class="bi bi-list-ul"></i> Liste des clients</a></li>
+              @if (auth.isAdmin()) {
+                <li><a class="dropdown-item" routerLink="/customers/new"><i class="bi bi-person-plus"></i> Nouveau client</a></li>
+              }
+            </ul>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" routerLink="/chat" routerLinkActive="active">
+              <i class="bi bi-robot"></i> Assistant IA
+            </a>
+          </li>
+        </ul>
+
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn btn-sm btn-outline-light" type="button" (click)="theme.toggle()"
+                  [title]="theme.theme() === 'dark' ? 'Mode clair' : 'Mode sombre'">
+            <i class="bi" [class.bi-sun]="theme.theme() === 'dark'" [class.bi-moon-stars]="theme.theme() === 'light'"></i>
+          </button>
+          <div class="dropdown">
+            <button class="btn btn-sm btn-light dropdown-toggle d-flex align-items-center gap-2" type="button"
+                    data-bs-toggle="dropdown" aria-expanded="false">
+              <span class="avatar">{{ user.fullName.charAt(0) }}</span>
+              <span class="d-none d-sm-inline">{{ user.fullName }}</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li class="px-3 py-2">
+                <div class="fw-semibold">{{ user.fullName }}</div>
+                <div class="small text-body-secondary">&#64;{{ user.username }}</div>
+                <span class="badge mt-1" [class.text-bg-danger]="user.role === 'ADMIN'"
+                      [class.text-bg-secondary]="user.role === 'USER'">{{ user.role }}</span>
+              </li>
+              <li><hr class="dropdown-divider" /></li>
+              <li>
+                <button class="dropdown-item text-danger" type="button" (click)="logout()">
+                  <i class="bi bi-box-arrow-right"></i> Se déconnecter
+                </button>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
     </div>
-  </div>
-</nav>
+  </nav>
 
-<main class="container py-4">
+  <main class="container py-4">
+    <router-outlet />
+  </main>
+
+  <footer class="text-center text-body-secondary small py-3">
+    E-Bank &copy; {{ year }} · Microservices Spring Cloud &amp; Angular
+  </footer>
+} @else {
   <router-outlet />
-</main>
-
-<footer class="text-center text-muted small py-3">
-  E-Bank &copy; {{ year }} — Microservices Spring Cloud &amp; Angular
-</footer>
+}

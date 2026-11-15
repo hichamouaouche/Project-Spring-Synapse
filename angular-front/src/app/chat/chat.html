@@ -1,36 +1,57 @@
 <div class="row justify-content-center">
   <div class="col-lg-9">
     <div class="card chat-card">
-      <div class="card-header bg-white d-flex align-items-center gap-2">
-        <i class="bi bi-robot fs-4 text-primary"></i>
-        <div>
+      <div class="card-header bg-body d-flex align-items-center gap-2">
+        <span class="bot-avatar"><i class="bi bi-robot"></i></span>
+        <div class="me-auto">
           <div class="fw-bold">Assistant E-Bank</div>
-          <div class="small text-muted">Spring AI · MCP · LLM</div>
+          <div class="small text-body-secondary">
+            <span class="status-dot"></span> En ligne · Spring AI · MCP · LLM
+          </div>
         </div>
+        <button class="btn btn-sm btn-outline-secondary" (click)="clear()" [disabled]="loading() || messages().length < 2"
+                title="Nouvelle conversation">
+          <i class="bi bi-trash3"></i> <span class="d-none d-sm-inline">Effacer</span>
+        </button>
       </div>
 
       <div class="card-body messages" #messagesBox>
         @for (msg of messages(); track $index) {
-          <div class="d-flex mb-3" [class.justify-content-end]="msg.role === 'user'">
-            <div class="bubble" [class.bubble-user]="msg.role === 'user'"
-                 [class.bubble-bot]="msg.role === 'bot' && !msg.error" [class.bubble-error]="msg.error">
-              {{ msg.text }}
+          <div class="d-flex mb-3 gap-2" [class.flex-row-reverse]="msg.role === 'user'">
+            @if (msg.role === 'bot') {
+              <span class="bot-avatar small-avatar"><i class="bi bi-robot"></i></span>
+            } @else {
+              <span class="user-avatar small-avatar">{{ auth.user()?.fullName?.charAt(0) }}</span>
+            }
+            <div class="bubble-wrap" [class.text-end]="msg.role === 'user'">
+              @if (msg.role === 'bot' && !msg.error) {
+                <div class="bubble bubble-bot markdown" [innerHTML]="msg.text | markdown"></div>
+              } @else {
+                <div class="bubble" [class.bubble-user]="msg.role === 'user'" [class.bubble-error]="msg.error">{{ msg.text }}</div>
+              }
+              <div class="meta small text-body-secondary mt-1">
+                {{ msg.time | date: 'HH:mm' }}
+                @if (msg.role === 'bot' && !msg.error && $index > 0) {
+                  <button class="btn btn-link btn-sm p-0 ms-2 text-body-secondary" (click)="copy(msg.text, $index)" title="Copier">
+                    <i class="bi" [class.bi-check2]="copiedIndex() === $index" [class.bi-clipboard]="copiedIndex() !== $index"></i>
+                  </button>
+                }
+              </div>
             </div>
           </div>
         }
         @if (loading()) {
-          <div class="d-flex mb-3">
-            <div class="bubble bubble-bot text-muted">
-              <span class="spinner-grow spinner-grow-sm"></span> L’assistant réfléchit…
-            </div>
+          <div class="d-flex mb-3 gap-2">
+            <span class="bot-avatar small-avatar"><i class="bi bi-robot"></i></span>
+            <div class="bubble bubble-bot typing"><span></span><span></span><span></span></div>
           </div>
         }
       </div>
 
-      <div class="card-footer bg-white">
+      <div class="card-footer bg-body">
         <div class="d-flex flex-wrap gap-2 mb-2">
           @for (s of suggestions; track s) {
-            <button class="btn btn-sm btn-outline-secondary" [disabled]="loading()" (click)="send(s)">{{ s }}</button>
+            <button class="btn btn-sm btn-outline-secondary rounded-pill" [disabled]="loading()" (click)="send(s)">{{ s }}</button>
           }
         </div>
         <form class="input-group" (submit)="$event.preventDefault(); send()">

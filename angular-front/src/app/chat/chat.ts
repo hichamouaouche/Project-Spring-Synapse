@@ -1,20 +1,28 @@
 import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { ChatService } from '../services/chat.service';
+import { AuthService } from '../services/auth.service';
 import { httpErrorMessage } from '../utils/http-error';
+import { MarkdownPipe } from '../utils/markdown.pipe';
 
 interface ChatMessage {
   role: 'user' | 'bot';
   text: string;
+  time: Date;
   error?: boolean;
 }
 
+const WELCOME = 'Bonjour ! Je suis l’assistant E-Bank. Posez-moi une question sur les clients ou les comptes.';
+
 @Component({
   selector: 'app-chat',
+  imports: [DatePipe, MarkdownPipe],
   templateUrl: './chat.html',
   styleUrl: './chat.css',
 })
 export class Chat {
   private chatService = inject(ChatService);
+  protected readonly auth = inject(AuthService);
   private messagesBox = viewChild<ElementRef<HTMLDivElement>>('messagesBox');
 
   protected readonly suggestions = [
@@ -24,29 +32,39 @@ export class Chat {
     'Crée un client nommé Sara avec l’email sara@gmail.com',
   ];
 
-  protected readonly messages = signal<ChatMessage[]>([
-    { role: 'bot', text: 'Bonjour ! Je suis l’assistant E-Bank. Posez-moi une question sur les clients ou les comptes.' },
-  ]);
+  protected readonly messages = signal<ChatMessage[]>([{ role: 'bot', text: WELCOME, time: new Date() }]);
   protected readonly question = signal('');
   protected readonly loading = signal(false);
+  protected readonly copiedIndex = signal<number | null>(null);
 
   send(text = this.question()) {
     const query = text.trim();
     if (!query || this.loading()) return;
-    this.messages.update((m) => [...m, { role: 'user', text: query }]);
+    this.messages.update((m) => [...m, { role: 'user', text: query, time: new Date() }]);
     this.question.set('');
     this.loading.set(true);
     this.scrollDown();
 
     // ebank-bot (via la gateway) : le LLM appelle les outils MCP de customer-service et ebank-service
     this.chatService.ask(query).subscribe({
-      next: (answer) => this.addBotMessage({ role: 'bot', text: answer || '(réponse vide)' }),
-      error: (err) => this.addBotMessage({ role: 'bot', text: httpErrorMessage(err), error: true }),
+      next: (answer) => this.addBotMessage(answer || '(réponse vide)'),
+      error: (err) => this.addBotMessage(httpErrorMessage(err), true),
     });
   }
 
-  private addBotMessage(message: ChatMessage) {
-    this.messages.update((m) => [...m, message]);
+  clear() {
+    this.messages.set([{ role: 'bot', text: WELCOME, time: new Date() }]);
+  }
+
+  copy(text: string, index: number) {
+    navigator.clipboard?.writeText(text).then(() => {
+      this.copiedIndex.set(index);
+      setTimeout(() => this.copiedIndex.set(null), 1500);
+    });
+  }
+
+  private addBotMessage(text: string, error = false) {
+    this.messages.update((m) => [...m, { role: 'bot', text, time: new Date(), error }]);
     this.loading.set(false);
     this.scrollDown();
   }

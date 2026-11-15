@@ -6,6 +6,7 @@ import { CustomerService } from '../services/customer.service';
 import { Account, ACCOUNT_TYPES } from '../model/account.model';
 import { DataState, RequestStatus } from '../model/state.model';
 import { httpErrorMessage } from '../utils/http-error';
+import { AuthService } from '../services/auth.service';
 
 @Component({
   imports: [CurrencyPipe, DatePipe, RouterLink],
@@ -18,6 +19,7 @@ export class Accounts {
   protected readonly ACCOUNT_TYPES = ACCOUNT_TYPES;
   private accountService = inject(AccountService);
   private customerService = inject(CustomerService);
+  protected readonly auth = inject(AuthService);
 
   // Paramètre d'URL optionnel : /accounts?customerId=1 (grâce à withComponentInputBinding)
   readonly customerId = input<string>();
