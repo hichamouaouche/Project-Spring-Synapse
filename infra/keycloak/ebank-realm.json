@@ -1,0 +1,96 @@
+{
+  "realm": "ebank",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "CLIENT",
+        "description": "Client de la banque"
+      },
+      {
+        "name": "CONSEILLER",
+        "description": "Conseiller bancaire"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "ebank-angular",
+      "name": "E-Bank Angular",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [
+        "http://localhost:4200/*"
+      ],
+      "webOrigins": [
+        "http://localhost:4200"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "client1",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "client1@ebank.ma",
+      "firstName": "Amine",
+      "lastName": "Benali",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "client1123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "CLIENT"
+      ]
+    },
+    {
+      "username": "client2",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "client2@ebank.ma",
+      "firstName": "Salma",
+      "lastName": "Idrissi",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "client2123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "CLIENT"
+      ]
+    },
+    {
+      "username": "conseiller1",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "conseiller1@ebank.ma",
+      "firstName": "Karim",
+      "lastName": "Alaoui",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "conseiller1123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "CONSEILLER"
+      ]
+    }
+  ]
+}
