@@ -6,4 +6,14 @@ export const API = {
   accounts: `${GATEWAY_URL}/EBANK-SERVICE/accounts`,
   customers: `${GATEWAY_URL}/CUSTOMER-SERVICE/customers`,
   chat: `${GATEWAY_URL}/EBANK-BOT/chat`,
+  credits: `${GATEWAY_URL}/CREDIT-SERVICE/credits`,
+  notifications: `${GATEWAY_URL}/NOTIFICATION-SERVICE/notifications`,
+  audit: `${GATEWAY_URL}/AUDIT-SERVICE/audit`,
+};
+
+// Serveur d'identité Keycloak (OpenID Connect, flux Authorization Code + PKCE)
+export const KEYCLOAK = {
+  url: 'http://localhost:8080',
+  realm: 'ebank',
+  clientId: 'ebank-angular',
 };
