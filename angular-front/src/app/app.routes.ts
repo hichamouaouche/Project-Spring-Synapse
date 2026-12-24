@@ -6,24 +6,26 @@ import { NewAccount } from './new-account/new-account';
 import { Customers } from './customers/customers';
 import { NewCustomer } from './new-customer/new-customer';
 import { Chat } from './chat/chat';
-import { Login } from './login/login';
-import { adminGuard, authGuard, guestGuard } from './guards/auth.guard';
+import { MyCredits } from './credits/my-credits';
+import { Notifications } from './notifications/notifications';
+import { AdvisorCredits } from './advisor/advisor-credits';
+import { Dashboard } from './advisor/dashboard';
+import { advisorGuard, clientGuard } from './guards/auth.guard';
 
+// L'authentification est assurée par Keycloak avant même le chargement du routeur.
 export const routes: Routes = [
-  { path: 'login', component: Login, canActivate: [guestGuard], title: 'E-Bank | Connexion' },
-  {
-    // Toutes les pages de l'application nécessitent d'être connecté
-    path: '',
-    canActivateChild: [authGuard],
-    children: [
-      { path: '', component: Home, title: 'E-Bank | Accueil' },
-      { path: 'accounts', component: Accounts, title: 'E-Bank | Comptes' },
-      { path: 'accounts/new', component: NewAccount, canActivate: [adminGuard], title: 'E-Bank | Nouveau compte' },
-      { path: 'accounts/:id', component: AccountDetails, title: 'E-Bank | Détail du compte' },
-      { path: 'customers', component: Customers, title: 'E-Bank | Clients' },
-      { path: 'customers/new', component: NewCustomer, canActivate: [adminGuard], title: 'E-Bank | Nouveau client' },
-      { path: 'chat', component: Chat, title: 'E-Bank | Assistant IA' },
-    ],
-  },
+  { path: '', component: Home, title: 'E-Bank | Accueil' },
+  // Espace client
+  { path: 'credits', component: MyCredits, canActivate: [clientGuard], title: 'E-Bank | Mes demandes de crédit' },
+  { path: 'notifications', component: Notifications, canActivate: [clientGuard], title: 'E-Bank | Notifications' },
+  // Espace conseiller
+  { path: 'advisor/credits', component: AdvisorCredits, canActivate: [advisorGuard], title: 'E-Bank | Demandes de crédit' },
+  { path: 'advisor/dashboard', component: Dashboard, canActivate: [advisorGuard], title: 'E-Bank | Tableau de bord' },
+  { path: 'accounts', component: Accounts, canActivate: [advisorGuard], title: 'E-Bank | Comptes' },
+  { path: 'accounts/new', component: NewAccount, canActivate: [advisorGuard], title: 'E-Bank | Nouveau compte' },
+  { path: 'accounts/:id', component: AccountDetails, canActivate: [advisorGuard], title: 'E-Bank | Détail du compte' },
+  { path: 'customers', component: Customers, canActivate: [advisorGuard], title: 'E-Bank | Clients' },
+  { path: 'customers/new', component: NewCustomer, canActivate: [advisorGuard], title: 'E-Bank | Nouveau client' },
+  { path: 'chat', component: Chat, title: 'E-Bank | Assistant IA' },
   { path: '**', redirectTo: '' },
 ];

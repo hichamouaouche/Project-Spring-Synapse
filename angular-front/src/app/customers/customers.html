@@ -2,7 +2,7 @@
   <h2 class="fw-bold mb-0">Clients</h2>
   <div class="d-flex gap-2">
     <button class="btn btn-outline-secondary" (click)="load()" title="Rafraîchir"><i class="bi bi-arrow-clockwise"></i></button>
-    @if (auth.isAdmin()) {
+    @if (auth.isAdvisor()) {
       <a class="btn btn-primary" routerLink="/customers/new"><i class="bi bi-person-plus"></i> Nouveau client</a>
     }
   </div>
@@ -42,7 +42,7 @@
                   <a class="btn btn-sm btn-outline-primary me-1" routerLink="/accounts" [queryParams]="{ customerId: c.id }">
                     <i class="bi bi-wallet2"></i> Comptes
                   </a>
-                  @if (auth.isAdmin()) {
+                  @if (auth.isAdvisor()) {
                     <a class="btn btn-sm btn-outline-success" routerLink="/accounts/new" [queryParams]="{ customerId: c.id }">
                       <i class="bi bi-plus"></i> Compte
                     </a>

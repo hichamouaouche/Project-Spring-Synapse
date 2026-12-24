@@ -10,7 +10,7 @@
     <button class="btn btn-outline-secondary" (click)="load()" title="Rafraîchir">
       <i class="bi bi-arrow-clockwise"></i>
     </button>
-    @if (auth.isAdmin()) {
+    @if (auth.isAdvisor()) {
       <a class="btn btn-primary" routerLink="/accounts/new" [queryParams]="{ customerId: customerId() }">
         <i class="bi bi-plus-circle"></i> Nouveau compte
       </a>

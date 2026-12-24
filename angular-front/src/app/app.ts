@@ -1,6 +1,9 @@
 import { Component, inject } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 import { AuthService } from './services/auth.service';
+import { NotificationService } from './services/notification.service';
 import { ThemeService } from './services/theme.service';
 
 @Component({
@@ -13,10 +16,19 @@ export class App {
   protected readonly year = new Date().getFullYear();
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
+  protected readonly notifications = inject(NotificationService);
   private router = inject(Router);
+
+  constructor() {
+    // Met à jour le badge de notifications du client à chaque navigation
+    this.router.events
+      .pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed())
+      .subscribe(() => {
+        if (this.auth.isClient()) this.notifications.refresh().subscribe({ error: () => undefined });
+      });
+  }
 
   logout() {
     this.auth.logout();
-    this.router.navigate(['/login']);
   }
 }

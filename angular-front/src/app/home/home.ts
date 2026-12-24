@@ -26,11 +26,15 @@ export class Home {
   protected readonly auth = inject(AuthService);
 
   // forkJoin : on attend les deux réponses (comptes + clients) en parallèle
+  // (réservé au conseiller : un client n'a pas accès aux comptes et clients de la banque)
   protected readonly state = toSignal(
-    forkJoin({
-      accounts: this.accountService.getAccounts(),
-      customers: this.customerService.getCustomers(),
-    }).pipe(
+    (this.auth.isAdvisor()
+      ? forkJoin({
+          accounts: this.accountService.getAccounts(),
+          customers: this.customerService.getCustomers(),
+        })
+      : of<HomeData>({ accounts: [], customers: [] })
+    ).pipe(
       map((data): DataState<HomeData> => ({ status: RequestStatus.SUCCESS, data })),
       catchError((err) => of<DataState<HomeData>>({ status: RequestStatus.ERROR, errorMessage: httpErrorMessage(err) })),
     ),

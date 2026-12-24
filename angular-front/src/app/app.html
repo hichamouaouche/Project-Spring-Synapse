@@ -16,28 +16,51 @@
               <i class="bi bi-speedometer2"></i> Accueil
             </a>
           </li>
-          <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-              <i class="bi bi-wallet2"></i> Comptes
-            </a>
-            <ul class="dropdown-menu">
-              <li><a class="dropdown-item" routerLink="/accounts"><i class="bi bi-list-ul"></i> Liste des comptes</a></li>
-              @if (auth.isAdmin()) {
+          @if (auth.isClient()) {
+            <li class="nav-item">
+              <a class="nav-link" routerLink="/credits" routerLinkActive="active">
+                <i class="bi bi-cash-coin"></i> Mes demandes
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" routerLink="/notifications" routerLinkActive="active">
+                <i class="bi bi-bell"></i> Notifications
+                @if (notifications.unread() > 0) {
+                  <span class="badge rounded-pill text-bg-danger">{{ notifications.unread() }}</span>
+                }
+              </a>
+            </li>
+          }
+          @if (auth.isAdvisor()) {
+            <li class="nav-item">
+              <a class="nav-link" routerLink="/advisor/credits" routerLinkActive="active">
+                <i class="bi bi-cash-coin"></i> Demandes de crédit
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" routerLink="/advisor/dashboard" routerLinkActive="active">
+                <i class="bi bi-bar-chart-line"></i> Tableau de bord
+              </a>
+            </li>
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-wallet2"></i> Comptes
+              </a>
+              <ul class="dropdown-menu">
+                <li><a class="dropdown-item" routerLink="/accounts"><i class="bi bi-list-ul"></i> Liste des comptes</a></li>
                 <li><a class="dropdown-item" routerLink="/accounts/new"><i class="bi bi-plus-circle"></i> Nouveau compte</a></li>
-              }
-            </ul>
-          </li>
-          <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-              <i class="bi bi-people"></i> Clients
-            </a>
-            <ul class="dropdown-menu">
-              <li><a class="dropdown-item" routerLink="/customers"><i class="bi bi-list-ul"></i> Liste des clients</a></li>
-              @if (auth.isAdmin()) {
+              </ul>
+            </li>
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-people"></i> Clients
+              </a>
+              <ul class="dropdown-menu">
+                <li><a class="dropdown-item" routerLink="/customers"><i class="bi bi-list-ul"></i> Liste des clients</a></li>
                 <li><a class="dropdown-item" routerLink="/customers/new"><i class="bi bi-person-plus"></i> Nouveau client</a></li>
-              }
-            </ul>
-          </li>
+              </ul>
+            </li>
+          }
           <li class="nav-item">
             <a class="nav-link" routerLink="/chat" routerLinkActive="active">
               <i class="bi bi-robot"></i> Assistant IA
@@ -60,8 +83,8 @@
               <li class="px-3 py-2">
                 <div class="fw-semibold">{{ user.fullName }}</div>
                 <div class="small text-body-secondary">&#64;{{ user.username }}</div>
-                <span class="badge mt-1" [class.text-bg-danger]="user.role === 'ADMIN'"
-                      [class.text-bg-secondary]="user.role === 'USER'">{{ user.role }}</span>
+                <span class="badge mt-1" [class.text-bg-danger]="user.role === 'CONSEILLER'"
+                      [class.text-bg-secondary]="user.role === 'CLIENT'">{{ user.role === 'CONSEILLER' ? 'Conseiller' : 'Client' }}</span>
               </li>
               <li><hr class="dropdown-divider" /></li>
               <li>

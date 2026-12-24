@@ -1,7 +1,33 @@
 <div class="mb-4">
   <h2 class="fw-bold">Bonjour, {{ auth.user()?.fullName }}</h2>
-  <p class="text-body-secondary mb-0">Tableau de bord : vue d'ensemble de la banque (données via la Gateway → Eureka → microservices).</p>
+  <p class="text-body-secondary mb-0">
+    @if (auth.isAdvisor()) { Vue d'ensemble de la banque (données via la Gateway → Eureka → microservices). }
+    @else { Bienvenue dans votre espace client E-Bank. }
+  </p>
 </div>
+
+@if (auth.isClient()) {
+  <div class="row g-3">
+    <div class="col-md-4">
+      <a routerLink="/credits" class="card h-100 text-decoration-none quick-link">
+        <div class="card-body"><i class="bi bi-cash-coin fs-3 text-primary"></i>
+          <h5 class="mt-2">Mes demandes de crédit</h5><p class="text-muted mb-0">Déposer une demande et suivre son statut.</p></div>
+      </a>
+    </div>
+    <div class="col-md-4">
+      <a routerLink="/notifications" class="card h-100 text-decoration-none quick-link">
+        <div class="card-body"><i class="bi bi-bell fs-3 text-warning"></i>
+          <h5 class="mt-2">Notifications</h5><p class="text-muted mb-0">Consulter les décisions prises sur vos demandes.</p></div>
+      </a>
+    </div>
+    <div class="col-md-4">
+      <a routerLink="/chat" class="card h-100 text-decoration-none quick-link">
+        <div class="card-body"><i class="bi bi-robot fs-3 text-info"></i>
+          <h5 class="mt-2">Assistant IA</h5><p class="text-muted mb-0">Poser des questions au bot (MCP + LLM).</p></div>
+      </a>
+    </div>
+  </div>
+} @else {
 
 @switch (state().status) {
   @case (RequestStatus.LOADING) {
@@ -66,3 +92,4 @@
     </a>
   </div>
 </div>
+}

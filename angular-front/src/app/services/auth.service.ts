@@ -1,44 +1,54 @@
 import { Injectable, computed, signal } from '@angular/core';
+import Keycloak from 'keycloak-js';
+import { KEYCLOAK } from '../config/api.config';
 import { AppUser } from '../model/user.model';
-import { DEMO_USERS } from '../config/users.config';
 
-const STORAGE_KEY = 'ebank.session';
-
+/**
+ * Authentification via Keycloak (OpenID Connect, Authorization Code + PKCE).
+ * Le mot de passe n'est jamais saisi dans l'application : la page de connexion est celle de Keycloak.
+ */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  // Utilisateur connecté (null = déconnecté), restauré au rechargement de la page
-  readonly user = signal<AppUser | null>(this.restore());
-  readonly isAuthenticated = computed(() => this.user() !== null);
-  readonly isAdmin = computed(() => this.user()?.role === 'ADMIN');
+  private readonly keycloak = new Keycloak({ url: KEYCLOAK.url, realm: KEYCLOAK.realm, clientId: KEYCLOAK.clientId });
 
-  login(username: string, password: string): boolean {
-    const found = DEMO_USERS.find((u) => u.username === username.trim() && u.password === password);
-    if (!found) return false;
-    const user: AppUser = { username: found.username, fullName: found.fullName, role: found.role };
-    this.user.set(user);
+  readonly user = signal<AppUser | null>(null);
+  readonly isAuthenticated = computed(() => this.user() !== null);
+  readonly isAdvisor = computed(() => this.user()?.role === 'CONSEILLER');
+  readonly isClient = computed(() => this.user()?.role === 'CLIENT');
+
+  /** Appelé au démarrage de l'application : redirige vers Keycloak si l'utilisateur n'est pas connecté. */
+  async init(): Promise<void> {
+    const authenticated = await this.keycloak.init({
+      onLoad: 'login-required',
+      pkceMethod: 'S256',
+      checkLoginIframe: false,
+    });
+    if (authenticated) this.user.set(this.readUser());
+  }
+
+  /** Jeton d'accès valide (rafraîchi s'il expire dans moins de 30 s). */
+  async getToken(): Promise<string | undefined> {
     try {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(user));
+      await this.keycloak.updateToken(30);
     } catch {
-      /* stockage indisponible (navigation privée) : la session reste en mémoire */
+      await this.keycloak.login(); // session expirée : nouvelle connexion
     }
-    return true;
+    return this.keycloak.token;
   }
 
   logout() {
     this.user.set(null);
-    try {
-      sessionStorage.removeItem(STORAGE_KEY);
-    } catch {
-      /* rien à faire */
-    }
+    void this.keycloak.logout({ redirectUri: window.location.origin });
   }
 
-  private restore(): AppUser | null {
-    try {
-      const raw = sessionStorage.getItem(STORAGE_KEY);
-      return raw ? (JSON.parse(raw) as AppUser) : null;
-    } catch {
-      return null;
-    }
+  private readUser(): AppUser {
+    const t = (this.keycloak.tokenParsed ?? {}) as Record<string, any>;
+    const roles: string[] = t['realm_access']?.roles ?? [];
+    return {
+      id: t['sub'],
+      username: t['preferred_username'],
+      fullName: t['name'] || t['preferred_username'],
+      role: roles.includes('CONSEILLER') ? 'CONSEILLER' : 'CLIENT',
+    };
   }
 }
