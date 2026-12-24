@@ -38,7 +38,8 @@ flowchart LR
     GW --> BOT
 
     TG --> BOT
-    BOT -. "outil MCP : depot de credit<br/>(apres confirmation explicite)" .-> CR
+    BOT -- "outils MCP telegram_*<br/>(apres confirmation explicite)" --> CR
+    BOT -. "client_credentials<br/>(role BOT)" .-> KC
 
     CR -- "evenements (cle = reference)" --> K
     K -- "credit.decided" --> NO
@@ -61,15 +62,17 @@ Les deux parcours de dépôt aboutissent au **même** `credit-service` :
 | Angular | Angular → Gateway → `POST /credits` | JWT Keycloak (claim `sub`) |
 | Telegram | Telegram → ebank-bot → outil MCP → `credit-service` | compte Telegram associé à l'identité Keycloak (voir §9) |
 
-> Le parcours Telegram est décrit au §9. Il est marqué en pointillés dans le schéma.
+> Le parcours Telegram est détaillé au §9. Le client est toujours retrouvé par l'association Telegram ↔ identité Keycloak enregistrée
+> en base : le bot et le LLM ne transmettent jamais d'identifiant de client.
 
 ### Rôle de chaque composant
 
 | Composant | Rôle |
 |---|---|
-| **Keycloak** | Authentification (OpenID Connect, Authorization Code + PKCE) et rôles `CLIENT` / `CONSEILLER`. |
+| **Keycloak** | Authentification (OpenID Connect, Authorization Code + PKCE), rôles `CLIENT` / `CONSEILLER`, et compte de service `ebank-bot` (rôle `BOT`) pour l'appel MCP. |
 | **Gateway** | Point d'entrée unique, rejette toute requête sans JWT valide, réserve clients/comptes aux conseillers, **bloque `/mcp`**. |
-| **credit-service** | Demandes de crédit, base propre, API REST, publication des événements Kafka. |
+| **credit-service** | Demandes de crédit, base propre, API REST, publication des événements Kafka, association Telegram et **outils MCP** (`/mcp`, réservé au rôle `BOT`). |
+| **ebank-bot** | Chatbot : conversation Telegram de dépôt (machine à états, appelle l'outil MCP après confirmation) et assistant IA pour les conseillers. |
 | **notification-service** | Consomme `credit.decided`, crée une notification par événement (idempotent). |
 | **audit-service** *(extension)* | Consommateur Kafka indépendant : historique des dépôts et décisions, consultable par référence. |
 | **Kafka** | Bus d'événements : `credit.created`, `credit.decided` (3 partitions, clé = référence). |
@@ -161,16 +164,25 @@ Console d'administration Keycloak : http://localhost:8180 (`admin` / `admin`). L
 
 - **Gateway** : resource server OAuth2, `401` sans jeton valide ; `/CUSTOMER-SERVICE/**` et `/EBANK-SERVICE/**` réservés au rôle CONSEILLER ; `/*/mcp` jamais exposé.
 - **Chaque service** (credit, notification, audit) revalide le JWT et applique ses droits avec `@PreAuthorize` : la sécurité ne dépend pas uniquement de la Gateway.
-- **Identité** : le propriétaire d'une demande est le `sub` du JWT. Il n'est jamais lu dans le corps de la requête.
+- **Identité** : le propriétaire d'une demande est le `sub` du JWT (canal Angular) ou le client associé au compte Telegram (canal Telegram). Il n'est jamais lu dans le corps d'une requête ni fourni par le bot ou le LLM.
+- **Endpoint MCP** : `/mcp` de `credit-service` exige le rôle `BOT` (compte de service Keycloak `ebank-bot`, flux `client_credentials`). Sans jeton : 401 ; jeton d'un client ou d'un conseiller : 403 ; la Gateway ne l'expose pas.
+- **Assistant IA** : il dispose des outils clients/comptes de la banque, donc `/EBANK-BOT/**` est réservé aux conseillers. Les outils de dépôt (`telegram_*`) sont **masqués au LLM** (`McpToolFilter`) : seul le code Java du bot les appelle, après confirmation.
 - **Angular** : connexion par redirection vers Keycloak (aucun mot de passe dans l'application), jeton ajouté par un intercepteur HTTP. Les gardes de routes ne servent qu'à l'affichage, les droits réels sont côté serveur.
 
-Limite connue : `customer-service` et `ebank-service` (existants) ne valident pas eux-mêmes le JWT ; ils sont protégés par la Gateway et leur endpoint `/mcp` sert uniquement à l'agent IA en réseau interne.
+Limites connues :
+- Le bot **Discord** (code du projet précédent) utilise toujours l'agent IA avec les outils clients/comptes et n'est pas authentifié : ne l'activer qu'en environnement de démonstration.
+- Le secret du compte de service (`ebank-bot-secret-demo`) est un secret de démonstration à changer hors démo.
+- `customer-service` et `ebank-service` (existants) ne valident pas eux-mêmes le JWT ; ils sont protégés par la Gateway et leur endpoint `/mcp` sert uniquement à l'agent IA en réseau interne.
 
 ## 8. Scénarios à tester
 
 **Automatique** (API, services démarrés) : `./scripts/test-scenarios.sh` exécute 23 vérifications : dépôt, validation des montants,
 isolation entre clients (403), accès refusés (tableau de bord, décision, audit, `/mcp`), refus sans motif (400), décision définitive (409),
 notification reçue et historique d'audit.
+
+**Parcours Telegram côté serveur** : `python3 scripts/test-telegram.py` (28 vérifications) : sécurité de `/mcp`, association du compte (code à usage unique),
+validation, dépôt, isolation entre clients, décision, notification, audit et dissociation. Il appelle les outils MCP comme le fait le bot.
+La conversation (confirmation explicite, annulation, expiration, interruption) est couverte par `ebank-bot` : `mvn test` (11 tests unitaires).
 
 **Manuel (démonstration)** :
 
@@ -181,11 +193,47 @@ notification reçue et historique d'audit.
 5. **Isolation** : `client2` ne voit pas cette demande ; `GET /credits/{ref}` avec son jeton renvoie 403 ; `client1` obtient 403 sur le tableau de bord et sur la décision.
 6. **Consommateur arrêté** : arrêtez `notification-service`, traitez une demande, redémarrez-le (`cd notification-service && mvn spring-boot:run`) : la notification est créée au redémarrage (offsets Kafka conservés).
 7. **Rejeu** : `./scripts/replay-event.sh <référence>` republie le même événement. Le log affiche « Doublon ignoré » et le client n'a toujours qu'une notification.
-8. **Extension (audit)** : bouton « historique » d'une demande côté conseiller, ou `GET /AUDIT-SERVICE/audit/{ref}`.
+8. **Telegram (voir §9)** : associez le compte, envoyez `/credit`, confirmez par OUI ; la demande apparaît dans l'espace Angular et chez le conseiller (canal « Telegram »).
+9. **Extension (audit)** : bouton « historique » d'une demande côté conseiller, ou `GET /AUDIT-SERVICE/audit/{ref}`.
 
 ## 9. Parcours Telegram (MCP)
 
-*Section complétée avec l'implémentation du bot (association du compte, confirmation explicite, outil MCP).*
+### Fonctionnement
+
+1. **Association** : le client connecté à Angular ouvre **Mon Telegram** et génère un code à usage unique (8 caractères, valable 10 minutes).
+   Dans Telegram, il envoie `/lier CODE` au bot. `credit-service` associe l'identifiant Telegram à l'identité Keycloak (`sub`) de ce client.
+2. **Dépôt** : `/credit` → le bot demande le montant, puis la durée, affiche un **récapitulatif** et attend **OUI** (explicite).
+   `NON`, `/annuler`, un message ambigu, un délai de 10 minutes ou un redémarrage du bot : **aucune demande n'est créée**.
+3. **Appel MCP** : après le OUI, le bot appelle l'outil `telegram_submit_credit_request` de `credit-service` (jeton Keycloak du compte de service `ebank-bot`)
+   et renvoie la **référence** au client. Le même `CreditService` que pour Angular valide la demande, l'enregistre et publie l'événement Kafka.
+4. La demande apparaît dans l'**espace Angular du client** et chez le conseiller (canal « Telegram »), alimente le tableau de bord, les notifications et l'audit.
+
+La conversation est une **machine à états déterministe** (pas de LLM) : un modèle de langage ne peut pas déposer une demande sans confirmation.
+Seules les conversations privées sont acceptées (dans un groupe, l'identifiant de conversation est partagé).
+
+Outils MCP exposés par `credit-service` (rôle `BOT`) : `telegram_link_status`, `telegram_link_account`, `telegram_submit_credit_request`.
+Aucun n'accepte d'identifiant de client.
+
+### Configuration du bot
+
+1. Sur Telegram, créer un bot avec **@BotFather** (`/newbot`) et copier son token.
+2. Dans `ebank-bot/src/main/resources/application-local.properties` (ignoré par git, voir le fichier `.example`) :
+   ```properties
+   telegram.enabled=true
+   telegram.token=<token du bot>
+   ```
+   Ne jamais committer ce fichier ni partager le token.
+3. `./scripts/start-all.sh --with-bot`, puis dans Telegram : `/start`.
+
+Le dépôt Telegram ne nécessite **aucune clé LLM** (la clé `spring.ai.openai.api-key` ne sert qu'à l'assistant IA des conseillers).
+
+### Scénario de démonstration à deux canaux
+
+1. `client1` (Angular) : **Mes demandes** → déposer 50 000 MAD / 24 mois, noter la référence.
+2. `client1` (Angular) : **Mon Telegram** → générer un code. Telegram : `/lier CODE`, puis `/credit`, `50000`, `36`, `OUI`.
+3. `conseiller1` : **Demandes de crédit** : les deux demandes de `client1` sont listées, avec les canaux Angular et Telegram. Traiter celle de Telegram.
+4. Tableau de bord mis à jour ; côté client, le statut et la notification apparaissent. `client2` ne voit rien de tout cela (403).
+5. Arrêter `notification-service`, traiter une demande, le redémarrer : la notification arrive. `./scripts/replay-event.sh <référence>` : pas de doublon.
 
 ## 10. Extension choisie : journal d'audit
 
