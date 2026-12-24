@@ -1,0 +1,35 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h2 class="fw-bold mb-1">Notifications</h2>
+    <p class="text-body-secondary mb-0">Décisions prises sur vos demandes de crédit.</p>
+  </div>
+  <button class="btn btn-outline-secondary" (click)="load()" title="Rafraîchir"><i class="bi bi-arrow-clockwise"></i></button>
+</div>
+
+@if (errorMessage()) {
+  <div class="alert alert-danger">{{ errorMessage() }}</div>
+}
+@if (loading()) {
+  <div class="text-center py-5"><div class="spinner-border text-primary" role="status"></div></div>
+} @else {
+  <div class="list-group">
+    @for (n of service.items(); track n.id) {
+      <div class="list-group-item d-flex justify-content-between align-items-start gap-3"
+           [class.fw-semibold]="!n.read">
+        <div>
+          <span class="badge me-2" [class]="badge(n.status)">{{ statusLabel[n.status] }}</span>
+          <span class="font-monospace small text-body-secondary">{{ n.reference }}</span>
+          <div class="mt-1">{{ n.message }}</div>
+          <div class="small text-body-secondary fw-normal">{{ n.createdAt | date: 'dd/MM/yyyy HH:mm' }}</div>
+        </div>
+        @if (!n.read) {
+          <button class="btn btn-sm btn-outline-primary text-nowrap" (click)="markRead(n.id)">
+            <i class="bi bi-check2"></i> Marquer comme lue
+          </button>
+        }
+      </div>
+    } @empty {
+      <div class="list-group-item text-center text-muted py-4">Aucune notification.</div>
+    }
+  </div>
+}

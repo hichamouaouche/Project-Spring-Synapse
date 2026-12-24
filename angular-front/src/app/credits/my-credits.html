@@ -1,0 +1,104 @@
+<div class="mb-4">
+  <h2 class="fw-bold">Mes demandes de crédit</h2>
+  <p class="text-body-secondary mb-0">Déposez une demande ; votre conseiller la traitera et vous serez notifié de sa décision.</p>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title mb-3"><i class="bi bi-cash-coin text-primary"></i> Nouvelle demande</h5>
+
+        @if (created(); as r) {
+          <div class="alert alert-success">
+            <i class="bi bi-check-circle"></i> Demande enregistrée. Votre référence :
+            <strong class="d-block fs-5 font-monospace">{{ r.reference }}</strong>
+            <span class="small">Statut : {{ statusLabel[r.status] }}</span>
+          </div>
+        }
+        @if (errorMessage()) {
+          <div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> {{ errorMessage() }}</div>
+        }
+
+        <form [formGroup]="form" (ngSubmit)="review()" novalidate>
+          <fieldset [disabled]="confirming()">
+            <div class="mb-3">
+              <label class="form-label" for="amount">Montant (MAD)</label>
+              <input id="amount" type="number" class="form-control" formControlName="amount"
+                     [class.is-invalid]="isInvalid('amount')" />
+              <div class="invalid-feedback">Montant entre 1 000 et 5 000 000 MAD.</div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="duration">Durée (mois)</label>
+              <input id="duration" type="number" class="form-control" formControlName="durationMonths"
+                     [class.is-invalid]="isInvalid('durationMonths')" />
+              <div class="invalid-feedback">Durée entre 6 et 360 mois.</div>
+            </div>
+          </fieldset>
+
+          @if (confirming()) {
+            <div class="alert alert-warning">
+              <div class="fw-semibold mb-1">Confirmez votre demande</div>
+              Montant : <strong>{{ form.value.amount | currency: 'MAD' }}</strong><br />
+              Durée : <strong>{{ form.value.durationMonths }} mois</strong>
+            </div>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-success" (click)="confirm()" [disabled]="saving()">
+                @if (saving()) { <span class="spinner-border spinner-border-sm"></span> }
+                Confirmer le dépôt
+              </button>
+              <button type="button" class="btn btn-outline-secondary" (click)="cancel()" [disabled]="saving()">Modifier</button>
+            </div>
+          } @else {
+            <button type="submit" class="btn btn-primary"><i class="bi bi-send"></i> Continuer</button>
+          }
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-body pb-0 d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0"><i class="bi bi-list-check text-primary"></i> Historique</h5>
+        <button class="btn btn-sm btn-outline-secondary" (click)="load()" title="Rafraîchir"><i class="bi bi-arrow-clockwise"></i></button>
+      </div>
+      @switch (state().status) {
+        @case (RequestStatus.LOADING) {
+          <div class="text-center py-4"><div class="spinner-border text-primary" role="status"></div></div>
+        }
+        @case (RequestStatus.ERROR) {
+          <div class="alert alert-danger m-3">{{ state().errorMessage }}</div>
+        }
+        @default {
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="app-table-head">
+                <tr><th>Référence</th><th>Déposée le</th><th class="text-end">Montant</th><th>Durée</th><th>Canal</th><th>Statut</th></tr>
+              </thead>
+              <tbody>
+                @for (c of state().data; track c.reference) {
+                  <tr>
+                    <td class="font-monospace">{{ c.reference }}</td>
+                    <td>{{ c.submittedAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                    <td class="text-end">{{ c.amount | currency: 'MAD' }}</td>
+                    <td>{{ c.durationMonths }} mois</td>
+                    <td><span class="badge text-bg-light border">{{ c.channel === 'TELEGRAM' ? 'Telegram' : 'Angular' }}</span></td>
+                    <td>
+                      <span class="badge" [class]="badge(c.status)">{{ statusLabel[c.status] }}</span>
+                      @if (c.decisionReason) {
+                        <div class="small text-body-secondary mt-1">Motif : {{ c.decisionReason }}</div>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="6" class="text-center text-muted py-4">Aucune demande pour le moment.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    </div>
+  </div>
+</div>
