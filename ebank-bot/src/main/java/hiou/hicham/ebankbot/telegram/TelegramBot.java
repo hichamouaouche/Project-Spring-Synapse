@@ -1,35 +1,23 @@
 package hiou.hicham.ebankbot.telegram;
 
-import hiou.hicham.ebankbot.agents.EbankAIAgent;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.ai.chat.messages.UserMessage;
-import org.springframework.ai.chat.prompt.Prompt;
-import org.springframework.ai.content.Media;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.core.io.ByteArrayResource;
 import org.springframework.stereotype.Component;
-import org.springframework.util.MimeTypeUtils;
 import org.telegram.telegrambots.client.okhttp.OkHttpTelegramClient;
 import org.telegram.telegrambots.longpolling.TelegramBotsLongPollingApplication;
 import org.telegram.telegrambots.longpolling.util.LongPollingSingleThreadUpdateConsumer;
 import org.telegram.telegrambots.meta.api.methods.ActionType;
-import org.telegram.telegrambots.meta.api.methods.GetFile;
 import org.telegram.telegrambots.meta.api.methods.send.SendChatAction;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
-import org.telegram.telegrambots.meta.api.objects.File;
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.api.objects.message.Message;
-import org.telegram.telegrambots.meta.api.objects.photo.PhotoSize;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram.telegrambots.meta.generics.TelegramClient;
 
-import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.List;
 
 @Component
 @ConditionalOnProperty(name = "telegram.enabled", havingValue = "true")
@@ -39,13 +27,13 @@ public class TelegramBot implements LongPollingSingleThreadUpdateConsumer {
     private static final int TELEGRAM_MAX_LENGTH = 4096;
 
     private final String telegramBotToken;
-    private final EbankAIAgent aiAgent;
+    private final TelegramConversationService conversations;
     private final TelegramClient telegramClient;
     private TelegramBotsLongPollingApplication botsApplication;
 
     // Token injecte par le constructeur : il est disponible tout de suite pour creer le client
-    public TelegramBot(EbankAIAgent aiAgent, @Value("${telegram.token}") String telegramBotToken) {
-        this.aiAgent = aiAgent;
+    public TelegramBot(TelegramConversationService conversations, @Value("${telegram.token}") String telegramBotToken) {
+        this.conversations = conversations;
         this.telegramBotToken = telegramBotToken;
         this.telegramClient = new OkHttpTelegramClient(telegramBotToken);
     }
@@ -65,54 +53,28 @@ public class TelegramBot implements LongPollingSingleThreadUpdateConsumer {
         if (botsApplication != null) botsApplication.close();
     }
 
+    /**
+     * Seuls les messages texte d'une conversation privee sont traites, par la machine a etats
+     * (TelegramConversationService). Aucun message Telegram n'est transmis a l'agent IA :
+     * il disposerait des outils clients/comptes de la banque.
+     */
     @Override
     public void consume(Update update) {
         if (!update.hasMessage()) return;
         Message message = update.getMessage();
         Long chatId = message.getChatId();
         try {
-            List<Media> mediaList = new ArrayList<>();
-            String caption = null;
-
-            if (message.hasPhoto()) {
-                caption = message.getCaption();
-                if (caption == null) caption = "What do you see in this image?";
-
-                // Telegram envoie la meme photo en plusieurs tailles : on garde la plus grande (la derniere)
-                List<PhotoSize> photos = message.getPhoto();
-                PhotoSize biggest = photos.get(photos.size() - 1);
-
-                File file = telegramClient.execute(new GetFile(biggest.getFileId()));
-                byte[] bytes;
-                try (InputStream in = telegramClient.downloadFileAsStream(file)) {
-                    bytes = in.readAllBytes();
-                }
-                mediaList.add(Media.builder()
-                        .id(biggest.getFileId())
-                        .mimeType(MimeTypeUtils.IMAGE_JPEG) // les photos Telegram sont en JPEG
-                        .data(new ByteArrayResource(bytes))
-                        .build());
-            }
-
-            String query = message.getText() != null ? message.getText() : caption;
-            if (query == null) {
-                // sticker, vocal, document... : rien a envoyer a l'IA
-                sendTextMessage(chatId, "Je ne peux traiter que du texte et des images.");
+            if (message.getText() == null) {
+                sendTextMessage(chatId, "Je ne peux traiter que du texte. Tapez /aide pour la liste des commandes.");
                 return;
             }
-
-            UserMessage userMessage = UserMessage.builder()
-                    .text(query)
-                    .media(mediaList)
-                    .build();
-
-            sendTypingAction(chatId);
-            String answer = aiAgent.chat(new Prompt(userMessage), "telegram:" + chatId);
-            sendTextMessage(chatId, answer);
+            boolean privateChat = message.getChat() != null && message.getChat().isUserChat();
+            long telegramId = message.getFrom() != null ? message.getFrom().getId() : chatId;
+            sendTextMessage(chatId, conversations.handle(telegramId, privateChat, message.getText()));
         } catch (Exception e) {
             log.error("Erreur lors du traitement du message Telegram (chat {})", chatId, e);
             try {
-                sendTextMessage(chatId, "Une erreur est survenue, reessaie plus tard.");
+                sendTextMessage(chatId, "Une erreur est survenue, reessayez plus tard.");
             } catch (TelegramApiException ignored) {
                 // rien de plus a faire
             }
