@@ -33,3 +33,5 @@ build/
 .vscode/
 ebank-bot/src/main/resources/application-local.properties
 *~
+logs/
+.run/

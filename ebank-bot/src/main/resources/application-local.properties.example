@@ -1,0 +1,5 @@
+# Copier ce fichier en application-local.properties (ignore par git) et renseigner vos valeurs.
+spring.ai.openai.api-key=VOTRE_CLE_GROQ
+discord.token=
+telegram.enabled=false
+telegram.token=
