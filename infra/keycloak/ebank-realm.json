@@ -13,6 +13,10 @@
       {
         "name": "CONSEILLER",
         "description": "Conseiller bancaire"
+      },
+      {
+        "name": "BOT",
+        "description": "Compte de service du chatbot (outils MCP de credit-service)"
       }
     ]
   },
@@ -35,6 +39,18 @@
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "http://localhost:4200/*"
       }
+    },
+    {
+      "clientId": "ebank-bot",
+      "name": "E-Bank chatbot (compte de service)",
+      "enabled": true,
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "clientAuthenticatorType": "client-secret",
+      "secret": "ebank-bot-secret-demo",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
     }
   ],
   "users": [
@@ -54,7 +70,8 @@
       ],
       "realmRoles": [
         "CLIENT"
-      ]
+      ],
+      "id": "1b6a0c10-0001-4a00-8000-00000000c001"
     },
     {
       "username": "client2",
@@ -72,7 +89,8 @@
       ],
       "realmRoles": [
         "CLIENT"
-      ]
+      ],
+      "id": "1b6a0c10-0002-4a00-8000-00000000c002"
     },
     {
       "username": "conseiller1",
@@ -90,6 +108,15 @@
       ],
       "realmRoles": [
         "CONSEILLER"
+      ],
+      "id": "1b6a0c10-0003-4a00-8000-0000000a0001"
+    },
+    {
+      "username": "service-account-ebank-bot",
+      "enabled": true,
+      "serviceAccountClientId": "ebank-bot",
+      "realmRoles": [
+        "BOT"
       ]
     }
   ]
