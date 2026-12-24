@@ -3,7 +3,7 @@
 # Prerequis : docker compose up -d + les services demarres (voir README).
 # Usage : ./scripts/test-scenarios.sh
 GW=${GW:-http://localhost:9999}
-KC=${KC:-http://localhost:8080/realms/ebank/protocol/openid-connect/token}
+KC=${KC:-http://localhost:8180/realms/ebank/protocol/openid-connect/token}
 ok=0; ko=0
 
 token() { # $1=utilisateur (mot de passe = <utilisateur>123)
@@ -11,7 +11,7 @@ token() { # $1=utilisateur (mot de passe = <utilisateur>123)
     | python3 -c 'import sys,json; print(json.load(sys.stdin)["access_token"])'
 }
 code() { # $1=methode $2=token $3=url [$4=body]
-  curl -s -o /tmp/ebank_last.json -w "%{http_code}" -X "$1" -H "Authorization: Bearer $2" \
+  curl -s -m 30 -o /tmp/ebank_last.json -w "%{http_code}" -X "$1" -H "Authorization: Bearer $2" \
        -H "Content-Type: application/json" ${4:+-d "$4"} "$3"
 }
 field() { python3 -c "import json; print(json.load(open('/tmp/ebank_last.json'))$1)"; }

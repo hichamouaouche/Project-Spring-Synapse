@@ -13,7 +13,7 @@ export const API = {
 
 // Serveur d'identité Keycloak (OpenID Connect, flux Authorization Code + PKCE)
 export const KEYCLOAK = {
-  url: 'http://localhost:8080',
+  url: 'http://localhost:8180',
   realm: 'ebank',
   clientId: 'ebank-angular',
 };

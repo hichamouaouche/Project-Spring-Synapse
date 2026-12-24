@@ -38,7 +38,7 @@ start() { # $1=dossier $2=port
 echo "==> Infrastructure Docker (Postgres, Kafka, Keycloak)"
 docker compose up -d || exit 1
 echo -n "    attente de Keycloak"
-until curl -sf http://localhost:8080/realms/ebank >/dev/null; do echo -n "."; sleep 3; done; echo " ok"
+until curl -sf http://localhost:8180/realms/ebank >/dev/null; do echo -n "."; sleep 3; done; echo " ok"
 
 echo "==> Microservices"
 start discovery-service 8761
@@ -52,7 +52,7 @@ start gateway-service 9999
 
 echo "==> Front Angular"
 DIST="$ROOT/angular-front/dist/angular-front/browser"
-if [ $REBUILD -eq 1 ] || [ ! -d "$DIST" ]; then
+if [ $REBUILD -eq 1 ] || [ ! -d "$DIST" ] || [ -n "$(find angular-front/src -newer "$DIST/index.html" -type f 2>/dev/null | head -1)" ]; then
   echo "    compilation du front"
   (cd angular-front && { [ -d node_modules ] || npm install --no-audit --no-fund; } && npx ng build >/dev/null) || { echo "ECHEC de la compilation du front"; exit 1; }
 fi
@@ -60,5 +60,5 @@ if [ ! -f .run/angular-front.pid ] || ! kill -0 "$(cat .run/angular-front.pid)" 
   ( setsid nohup python3 "$ROOT/scripts/spa-server.py" "$DIST" 4200 > "$ROOT/logs/angular-front.log" 2>&1 < /dev/null & echo $! > "$ROOT/.run/angular-front.pid" )
 fi
 echo
-echo "Application : http://localhost:4200   (Eureka : http://localhost:8761, Keycloak : http://localhost:8080)"
+echo "Application : http://localhost:4200   (Eureka : http://localhost:8761, Keycloak : http://localhost:8180)"
 echo "Patientez ~30 secondes que les services s'enregistrent dans Eureka."

@@ -13,7 +13,7 @@ flowchart LR
         TG["Telegram"]
     end
 
-    KC[("Keycloak :8080<br/>realm ebank<br/>OIDC + PKCE")]
+    KC[("Keycloak :8180<br/>realm ebank<br/>OIDC + PKCE")]
     GW["API Gateway :9999<br/>valide le JWT, filtre /mcp"]
     EU["Eureka :8761"]
 
@@ -76,7 +76,7 @@ Les deux parcours de dépôt aboutissent au **même** `credit-service` :
 
 ## 2. Prérequis
 
-Java 21, Maven 3.9+, Node 20+ (npm), Docker + Docker Compose. Ports utilisés : 4200, 5432, 8056–8062, 8080, 8761, 9092, 9999.
+Java 21, Maven 3.9+, Node 20+ (npm), Docker + Docker Compose. Ports utilisés : 4200, 5432, 8056–8062, 8180, 8761, 9092, 9999.
 
 ## 3. Lancement
 
@@ -141,7 +141,7 @@ docker exec ebank-kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-ser
 | `client2` | `client2123` | CLIENT (Salma Idrissi) |
 | `conseiller1` | `conseiller1123` | CONSEILLER (Karim Alaoui) |
 
-Console d'administration Keycloak : http://localhost:8080 (`admin` / `admin`). Le realm est importé automatiquement depuis
+Console d'administration Keycloak : http://localhost:8180 (`admin` / `admin`). Le realm est importé automatiquement depuis
 [infra/keycloak/ebank-realm.json](infra/keycloak/ebank-realm.json). Ces comptes sont des **données fictives de démonstration**.
 
 ## 6. API (via la Gateway `http://localhost:9999`)
