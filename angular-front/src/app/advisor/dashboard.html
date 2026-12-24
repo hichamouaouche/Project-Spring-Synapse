@@ -1,0 +1,63 @@
+<div class="mb-3">
+  <h2 class="fw-bold">Tableau de bord des demandes de crédit</h2>
+  <p class="text-body-secondary mb-0">Indicateurs communs aux dépôts Angular et Telegram.</p>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <form class="row g-2 align-items-end" (ngSubmit)="load()">
+      <div class="col-sm-4">
+        <label class="form-label small mb-1" for="d-from">Période de dépôt : du</label>
+        <input id="d-from" type="date" class="form-control" name="from" [(ngModel)]="from" />
+      </div>
+      <div class="col-sm-4">
+        <label class="form-label small mb-1" for="d-to">au</label>
+        <input id="d-to" type="date" class="form-control" name="to" [(ngModel)]="to" />
+      </div>
+      <div class="col-sm-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Appliquer</button>
+        <button type="button" class="btn btn-outline-secondary" (click)="reset()">Réinitialiser</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+@switch (state().status) {
+  @case (RequestStatus.LOADING) {
+    <div class="text-center py-5"><div class="spinner-border text-primary" role="status"></div></div>
+  }
+  @case (RequestStatus.ERROR) {
+    <div class="alert alert-danger">{{ state().errorMessage }}</div>
+  }
+  @default {
+    @if (state().data; as s) {
+      <div class="row g-3">
+        <div class="col-sm-6 col-lg-3">
+          <div class="card h-100"><div class="card-body d-flex align-items-center gap-3">
+            <i class="bi bi-hourglass-split fs-1 text-warning"></i>
+            <div><div class="text-muted small">En attente</div><div class="fs-2 fw-bold" data-testid="pending">{{ s.pending }}</div></div>
+          </div></div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <div class="card h-100"><div class="card-body d-flex align-items-center gap-3">
+            <i class="bi bi-check-circle fs-1 text-success"></i>
+            <div><div class="text-muted small">Acceptées</div><div class="fs-2 fw-bold" data-testid="accepted">{{ s.accepted }}</div></div>
+          </div></div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <div class="card h-100"><div class="card-body d-flex align-items-center gap-3">
+            <i class="bi bi-x-circle fs-1 text-danger"></i>
+            <div><div class="text-muted small">Refusées</div><div class="fs-2 fw-bold" data-testid="refused">{{ s.refused }}</div></div>
+          </div></div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <div class="card h-100"><div class="card-body d-flex align-items-center gap-3">
+            <i class="bi bi-stopwatch fs-1 text-primary"></i>
+            <div><div class="text-muted small">Délai moyen de décision</div><div class="fs-4 fw-bold" data-testid="avg">{{ format(s.averageDecisionSeconds) }}</div></div>
+          </div></div>
+        </div>
+      </div>
+      <p class="text-body-secondary small mt-3">{{ s.total }} demande(s) déposée(s) sur la période.</p>
+    }
+  }
+}

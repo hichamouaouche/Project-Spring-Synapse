@@ -1,0 +1,96 @@
+import { Component, inject, signal } from '@angular/core';
+import { CurrencyPipe, DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { CreditService } from '../services/credit.service';
+import { AuditEntry, CreditRequest, CreditStatus, STATUS_LABEL } from '../model/credit.model';
+import { DataState, RequestStatus } from '../model/state.model';
+import { httpErrorMessage } from '../utils/http-error';
+import { statusBadge } from '../utils/credit-format';
+
+@Component({
+  selector: 'app-advisor-credits',
+  imports: [FormsModule, CurrencyPipe, DatePipe],
+  templateUrl: './advisor-credits.html',
+})
+export class AdvisorCredits {
+  protected readonly RequestStatus = RequestStatus;
+  protected readonly statusLabel = STATUS_LABEL;
+  protected readonly badge = statusBadge;
+  private creditService = inject(CreditService);
+
+  protected readonly state = signal<DataState<CreditRequest[]>>({ status: RequestStatus.LOADING });
+  protected status: CreditStatus | '' = '';
+  protected from = '';
+  protected to = '';
+
+  // Panneau de traitement / d'historique de la demande sélectionnée
+  protected readonly selected = signal<CreditRequest | null>(null);
+  protected readonly panel = signal<'decide' | 'history'>('decide');
+  protected decision: 'ACCEPTED' | 'REFUSED' = 'ACCEPTED';
+  protected reason = '';
+  protected readonly saving = signal(false);
+  protected readonly message = signal<{ type: 'success' | 'danger'; text: string } | null>(null);
+  protected readonly history = signal<AuditEntry[] | null>(null);
+  protected readonly historyError = signal('');
+
+  constructor() {
+    this.load();
+  }
+
+  load() {
+    this.state.set({ status: RequestStatus.LOADING });
+    this.creditService.all({ from: this.from, to: this.to }, this.status).subscribe({
+      next: (list) => this.state.set({ status: RequestStatus.SUCCESS, data: list }),
+      error: (err) => this.state.set({ status: RequestStatus.ERROR, errorMessage: httpErrorMessage(err) }),
+    });
+  }
+
+  reset() {
+    this.status = '';
+    this.from = '';
+    this.to = '';
+    this.load();
+  }
+
+  open(request: CreditRequest, panel: 'decide' | 'history') {
+    this.selected.set(request);
+    this.panel.set(panel);
+    this.message.set(null);
+    this.decision = 'ACCEPTED';
+    this.reason = '';
+    if (panel === 'history') {
+      this.history.set(null);
+      this.historyError.set('');
+      this.creditService.history(request.reference).subscribe({
+        next: (h) => this.history.set(h),
+        error: (err) => this.historyError.set(httpErrorMessage(err)),
+      });
+    }
+  }
+
+  close() {
+    this.selected.set(null);
+  }
+
+  save() {
+    const request = this.selected();
+    if (!request) return;
+    if (this.decision === 'REFUSED' && !this.reason.trim()) {
+      this.message.set({ type: 'danger', text: 'Un motif est obligatoire pour refuser une demande.' });
+      return;
+    }
+    this.saving.set(true);
+    this.creditService.decide(request.reference, this.decision, this.reason).subscribe({
+      next: (r) => {
+        this.saving.set(false);
+        this.message.set({ type: 'success', text: `Demande ${r.reference} : ${STATUS_LABEL[r.status].toLowerCase()}.` });
+        this.selected.set(null);
+        this.load();
+      },
+      error: (err) => {
+        this.saving.set(false);
+        this.message.set({ type: 'danger', text: httpErrorMessage(err) });
+      },
+    });
+  }
+}
