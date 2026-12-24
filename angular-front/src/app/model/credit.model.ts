@@ -50,3 +50,13 @@ export const STATUS_LABEL: Record<CreditStatus, string> = {
   ACCEPTED: 'Acceptée',
   REFUSED: 'Refusée',
 };
+
+export interface TelegramLinkCode {
+  code: string;
+  expiresAt: string;
+}
+
+export interface TelegramLinkStatus {
+  linked: boolean;
+  linkedAt?: string;
+}

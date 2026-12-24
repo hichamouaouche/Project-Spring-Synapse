@@ -31,6 +31,13 @@
               </a>
             </li>
           }
+          @if (auth.isClient()) {
+            <li class="nav-item">
+              <a class="nav-link" routerLink="/telegram" routerLinkActive="active">
+                <i class="bi bi-telegram"></i> Mon Telegram
+              </a>
+            </li>
+          }
           @if (auth.isAdvisor()) {
             <li class="nav-item">
               <a class="nav-link" routerLink="/advisor/credits" routerLinkActive="active">
@@ -61,11 +68,13 @@
               </ul>
             </li>
           }
+          @if (auth.isAdvisor()) {
           <li class="nav-item">
             <a class="nav-link" routerLink="/chat" routerLinkActive="active">
               <i class="bi bi-robot"></i> Assistant IA
             </a>
           </li>
+          }
         </ul>
 
         <div class="d-flex align-items-center gap-2">

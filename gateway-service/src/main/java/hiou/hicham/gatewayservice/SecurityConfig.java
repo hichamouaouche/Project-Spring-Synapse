@@ -37,9 +37,9 @@ public class SecurityConfig {
                         .pathMatchers("/actuator/health/**").permitAll()
                         // Les outils MCP sont reserves aux appels internes (agent IA) : jamais exposes par la Gateway
                         .pathMatchers("/*/mcp", "/*/mcp/**").denyAll()
-                        // Gestion des clients et des comptes : reservee aux conseillers
-                        .pathMatchers("/CUSTOMER-SERVICE/**", "/EBANK-SERVICE/**").hasRole("CONSEILLER")
-                        // Le reste (credits, notifications, audit, assistant) : authentifie, droits fins dans chaque service
+                        // Clients, comptes et assistant IA (qui dispose des outils clients/comptes) : reserves aux conseillers
+                        .pathMatchers("/CUSTOMER-SERVICE/**", "/EBANK-SERVICE/**", "/EBANK-BOT/**").hasRole("CONSEILLER")
+                        // Le reste (credits, notifications, audit) : authentifie, droits fins dans chaque service
                         .anyExchange().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(jwtConverter())))
                 .build();

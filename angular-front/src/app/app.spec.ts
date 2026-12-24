@@ -36,6 +36,8 @@ describe('App', () => {
     expect(text).toContain('Amine Benali');
     expect(text).toContain('Mes demandes');
     expect(text).toContain('Notifications');
+    expect(text).toContain('Mon Telegram');
+    expect(text).not.toContain('Assistant IA'); // l'assistant (outils clients/comptes) est reserve aux conseillers
     expect(text).not.toContain('Tableau de bord');
     expect(text).not.toContain('Clients');
   });
@@ -48,6 +50,7 @@ describe('App', () => {
     expect(text).toContain('Demandes de crédit');
     expect(text).toContain('Tableau de bord');
     expect(text).toContain('Clients');
+    expect(text).toContain('Assistant IA');
     expect(text).not.toContain('Mes demandes');
   });
 });

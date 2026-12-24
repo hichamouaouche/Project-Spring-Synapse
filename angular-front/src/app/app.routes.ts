@@ -8,6 +8,7 @@ import { NewCustomer } from './new-customer/new-customer';
 import { Chat } from './chat/chat';
 import { MyCredits } from './credits/my-credits';
 import { Notifications } from './notifications/notifications';
+import { TelegramLink } from './telegram/telegram-link';
 import { AdvisorCredits } from './advisor/advisor-credits';
 import { Dashboard } from './advisor/dashboard';
 import { advisorGuard, clientGuard } from './guards/auth.guard';
@@ -18,6 +19,7 @@ export const routes: Routes = [
   // Espace client
   { path: 'credits', component: MyCredits, canActivate: [clientGuard], title: 'E-Bank | Mes demandes de crédit' },
   { path: 'notifications', component: Notifications, canActivate: [clientGuard], title: 'E-Bank | Notifications' },
+  { path: 'telegram', component: TelegramLink, canActivate: [clientGuard], title: 'E-Bank | Mon Telegram' },
   // Espace conseiller
   { path: 'advisor/credits', component: AdvisorCredits, canActivate: [advisorGuard], title: 'E-Bank | Demandes de crédit' },
   { path: 'advisor/dashboard', component: Dashboard, canActivate: [advisorGuard], title: 'E-Bank | Tableau de bord' },
@@ -26,6 +28,6 @@ export const routes: Routes = [
   { path: 'accounts/:id', component: AccountDetails, canActivate: [advisorGuard], title: 'E-Bank | Détail du compte' },
   { path: 'customers', component: Customers, canActivate: [advisorGuard], title: 'E-Bank | Clients' },
   { path: 'customers/new', component: NewCustomer, canActivate: [advisorGuard], title: 'E-Bank | Nouveau client' },
-  { path: 'chat', component: Chat, title: 'E-Bank | Assistant IA' },
+  { path: 'chat', component: Chat, canActivate: [advisorGuard], title: 'E-Bank | Assistant IA' },
   { path: '**', redirectTo: '' },
 ];

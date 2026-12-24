@@ -9,6 +9,7 @@ export const API = {
   credits: `${GATEWAY_URL}/CREDIT-SERVICE/credits`,
   notifications: `${GATEWAY_URL}/NOTIFICATION-SERVICE/notifications`,
   audit: `${GATEWAY_URL}/AUDIT-SERVICE/audit`,
+  telegram: `${GATEWAY_URL}/CREDIT-SERVICE/telegram`,
 };
 
 // Serveur d'identité Keycloak (OpenID Connect, flux Authorization Code + PKCE)
