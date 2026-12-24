@@ -26,6 +26,8 @@ public class CreditService {
 
     private static final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final SecureRandom RANDOM = new SecureRandom();
+    private static final BigDecimal MIN_AMOUNT = new BigDecimal("1000");
+    private static final BigDecimal MAX_AMOUNT = new BigDecimal("5000000");
 
     private final CreditRequestRepository repository;
     private final ApplicationEventPublisher events;
@@ -39,6 +41,12 @@ public class CreditService {
     @Transactional
     public CreditRequest submit(String customerId, String customerName, BigDecimal amount,
                                 int durationMonths, Channel channel) {
+        if (amount == null || amount.compareTo(MIN_AMOUNT) < 0 || amount.compareTo(MAX_AMOUNT) > 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le montant doit etre compris entre 1 000 et 5 000 000 MAD.");
+        }
+        if (durationMonths < 6 || durationMonths > 360) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La duree doit etre comprise entre 6 et 360 mois.");
+        }
         CreditRequest r = new CreditRequest();
         r.setId(UUID.randomUUID());
         r.setReference(newReference());

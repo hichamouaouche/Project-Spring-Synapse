@@ -36,6 +36,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        // outils MCP : uniquement le compte de service du chatbot (jamais un client ni un conseiller)
+                        .requestMatchers("/mcp", "/mcp/**").hasRole("BOT")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(jwtConverter())));
         return http.build();
