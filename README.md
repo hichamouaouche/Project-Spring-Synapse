@@ -4,6 +4,18 @@ Projet de groupe, module **Systèmes Distribués et DevOps** (Master SDIA, ENSET
 Il complète l'application E-Bank (voir le rapport initial : [docs/rapport-ebank-v1.md](docs/rapport-ebank-v1.md)) avec un parcours
 de demande de crédit : dépôt par le client, décision du conseiller, notifications et journal d'audit.
 
+[![CI/CD](https://github.com/hichamouaouche/Project-Spring-Synapse/actions/workflows/ci.yml/badge.svg)](https://github.com/hichamouaouche/Project-Spring-Synapse/actions/workflows/ci.yml)
+
+**Technologies** : Java 21, Spring Boot 4, Spring Cloud (Eureka, Gateway), Spring AI (MCP), Apache Kafka, PostgreSQL, Keycloak,
+Angular 22, Docker, Docker Compose, GitHub Actions.
+
+## Sommaire
+
+1. [Architecture](#1-architecture) · 2. [Prérequis](#2-prérequis) · 3. [Lancement](#3-lancement) · 4. [Kafka](#4-configuration-de-kafka)
+5. [Comptes](#5-comptes-de-démonstration-keycloak-realm-ebank) · 6. [API et temps réel](#6-api-via-la-gateway-httplocalhost9999) · 7. [Sécurité](#7-sécurité)
+8. [Scénarios](#8-scénarios-à-tester) · 9. [Telegram](#9-parcours-telegram-mcp) · 10. [Audit](#10-extension-choisie--journal-daudit)
+11. [Captures d'écran](#11-captures-décran) · 12. [Structure](#12-structure-du-dépôt) · 13. [DevOps et CI/CD](#13-devops-et-cicd) · 14. [Tests](#14-tests)
+
 ## 1. Architecture
 
 ```mermaid
@@ -115,6 +127,23 @@ ou la page **Assistant IA** de l'application.
 Lancement manuel : `docker compose up -d`, puis pour chaque dossier (`discovery-service` en premier)
 `mvn -q package -DskipTests && java -Xmx220m -jar target/*.jar`, et `npm install && npx ng serve` dans `angular-front`.
 
+### Lancement avec Docker (toute l'application en conteneurs, Linux)
+
+```bash
+# 1) produire les jars
+for s in *-service ebank-bot; do mvn -B -DskipTests -f $s/pom.xml clean package; done
+# 2) construire les images et démarrer (infrastructure + microservices + front)
+docker compose -f docker-compose.yml -f docker-compose.apps.yml up -d --build
+# avec le chatbot (fichier de clés requis, voir plus haut)
+docker compose -f docker-compose.yml -f docker-compose.apps.yml --profile bot up -d --build
+# arrêt
+docker compose -f docker-compose.yml -f docker-compose.apps.yml --profile bot down
+```
+
+Les conteneurs applicatifs utilisent le réseau de l'hôte (`network_mode: host`, fonctionnement Linux). Ne pas lancer en même temps
+`start-all.sh` : les ports sont les mêmes. Compter environ 2 à 3 minutes de démarrage sur une machine de 7 Go ; le bot peut redémarrer
+quelques fois tant que les serveurs MCP ne répondent pas.
+
 ## 4. Configuration de Kafka
 
 Broker unique en mode **KRaft** (sans ZooKeeper), défini dans [docker-compose.yml](docker-compose.yml), accessible sur `localhost:9092`.
@@ -194,9 +223,9 @@ Limites connues :
 isolation entre clients (403), accès refusés (tableau de bord, décision, audit, `/mcp`), refus sans motif (400), décision définitive (409),
 notification reçue et historique d'audit.
 
-**Parcours Telegram côté serveur** : `python3 scripts/test-telegram.py` (28 vérifications) : sécurité de `/mcp`, association du compte (code à usage unique),
+**Parcours Telegram côté serveur** (attention : le script dissocie à la fin le compte Telegram du client de test) : `python3 scripts/test-telegram.py` : sécurité de `/mcp`, association du compte (code à usage unique),
 validation, dépôt, isolation entre clients, décision, notification, audit et dissociation. Il appelle les outils MCP comme le fait le bot.
-La conversation (confirmation explicite, annulation, expiration, interruption) est couverte par `ebank-bot` : `mvn test` (11 tests unitaires).
+La conversation (confirmation explicite, annulation, expiration, interruption) est couverte par les tests unitaires de `ebank-bot` (voir §14).
 
 **Manuel (démonstration)** :
 
@@ -223,7 +252,7 @@ La conversation (confirmation explicite, annulation, expiration, interruption) e
 3. **Appel MCP** : après le OUI, le bot appelle l'outil `telegram_submit_credit_request` de `credit-service` (jeton Keycloak du compte de service `ebank-bot`)
    et renvoie la **référence** au client. Le même `CreditService` que pour Angular valide la demande, l'enregistre et publie l'événement Kafka.
    Une fois le compte associé, la page **Mon Telegram** affiche directement le **chat du bot** (même conversation et même brouillon que dans Telegram) :
-   le client peut déposer sa demande sans quitter l'application bancaire (`POST /EBANK-BOT/web-chat/message`, JWT du client validé par le bot, rôle CLIENT, identité retrouvée par l'association enregistrée ; capture : `docs/screens/telegram-chat-angular.jpg`).
+   le client peut déposer sa demande sans quitter l'application bancaire (`POST /EBANK-BOT/web-chat/message`, JWT du client validé par le bot, rôle CLIENT, identité retrouvée par l'association enregistrée).
 4. La demande apparaît dans l'**espace Angular du client** et chez le conseiller (canal « Telegram »), alimente le tableau de bord, les notifications et l'audit.
 
 La conversation est une **machine à états déterministe** (pas de LLM) : un modèle de langage ne peut pas déposer une demande sans confirmation.
@@ -261,12 +290,109 @@ Les événements rejoués ne sont pas dupliqués (contrainte d'unicité sur `eve
 
 ## 11. Captures d'écran
 
-| | |
-|---|---|
-| Page de connexion (thème Keycloak `ebank`) | ![connexion](docs/screens/00-connexion.jpg) |
-| Espace client : dépôt et historique | ![client](docs/screens/01-client-demandes.jpg) |
-| Conseiller : demandes à traiter | ![conseiller](docs/screens/02-conseiller-demandes.jpg) |
-| Conseiller : tableau de bord | ![dashboard](docs/screens/03-conseiller-dashboard.jpg) |
+Les données affichées sont fictives (comptes de démonstration).
+
+### 11.1 Connexion
+
+**Page de connexion (thème Keycloak)**
+
+![Page de connexion (thème Keycloak)](docs/screens/01-connexion.jpg)
+
+**Identifiants incorrects**
+
+![Identifiants incorrects](docs/screens/02-connexion-erreur.jpg)
+
+### 11.2 Espace client
+
+**Accueil du client**
+
+![Accueil du client](docs/screens/03-client-accueil.jpg)
+
+**Mes demandes : formulaire et historique**
+
+![Mes demandes : formulaire et historique](docs/screens/04-client-demandes.jpg)
+
+**Confirmation avant dépôt**
+
+![Confirmation avant dépôt](docs/screens/05-client-confirmation.jpg)
+
+**Notifications**
+
+![Notifications](docs/screens/06-client-notifications.jpg)
+
+**Association Telegram par QR code**
+
+![Association Telegram par QR code](docs/screens/07-telegram-association.jpg)
+
+**Chat du bot : récapitulatif avant confirmation**
+
+![Chat du bot : récapitulatif avant confirmation](docs/screens/08-telegram-chat.jpg)
+
+### 11.3 Espace conseiller : crédits
+
+**Accueil du conseiller**
+
+![Accueil du conseiller](docs/screens/09-conseiller-accueil.jpg)
+
+**Tableau de bord**
+
+![Tableau de bord](docs/screens/10-conseiller-tableau-de-bord.jpg)
+
+**Demandes de crédit**
+
+![Demandes de crédit](docs/screens/11-conseiller-demandes.jpg)
+
+**Traitement d'une demande**
+
+![Traitement d'une demande](docs/screens/12-conseiller-decision.jpg)
+
+**Historique d'audit**
+
+![Historique d'audit](docs/screens/13-conseiller-historique-audit.jpg)
+
+**Nouvelle demande reçue en temps réel**
+
+![Nouvelle demande reçue en temps réel](docs/screens/14-temps-reel.jpg)
+
+### 11.4 Espace conseiller : clients et comptes
+
+**Clients**
+
+![Clients](docs/screens/15-clients.jpg)
+
+**Nouveau client**
+
+![Nouveau client](docs/screens/16-nouveau-client.jpg)
+
+**Comptes bancaires**
+
+![Comptes bancaires](docs/screens/17-comptes.jpg)
+
+**Détail d'un compte**
+
+![Détail d'un compte](docs/screens/18-detail-compte.jpg)
+
+**Nouveau compte**
+
+![Nouveau compte](docs/screens/19-nouveau-compte.jpg)
+
+### 11.5 Assistant IA, thème sombre, mobile, supervision
+
+**Assistant IA (conseiller)**
+
+![Assistant IA (conseiller)](docs/screens/20-assistant-ia.jpg)
+
+**Mode sombre**
+
+![Mode sombre](docs/screens/21-mode-sombre.jpg)
+
+**Affichage mobile**
+
+![Affichage mobile](docs/screens/22-mobile-client.jpg)
+
+**Services enregistrés dans Eureka**
+
+![Services enregistrés dans Eureka](docs/screens/23-eureka.jpg)
 
 ### Design
 
@@ -282,6 +408,9 @@ panneau de marque, formulaire en français, message d'erreur explicite. Il s'app
 
 ```
 docker-compose.yml          Postgres, Kafka (KRaft), Keycloak
+docker-compose.apps.yml     microservices et front en conteneurs
+docker/                     Dockerfiles (service Java, front Angular) et configuration Nginx
+.github/workflows/ci.yml    pipeline CI/CD
 infra/                      realm Keycloak, script d'initialisation des bases
 discovery-service/          Eureka
 gateway-service/            Spring Cloud Gateway + sécurité JWT
@@ -293,4 +422,51 @@ ebank-bot/                  agent IA (Discord, Telegram)
 angular-front/              application Angular (Keycloak)
 scripts/                    start/stop, scénarios de test, rejeu d'événement
 docs/                       rapport initial, captures d'écran
+```
+
+## 13. DevOps et CI/CD
+
+```mermaid
+flowchart LR
+    P["git push / pull request"] --> B["Java : mvn verify<br/>8 services en parallèle"]
+    P --> F["Angular : npm ci,<br/>tests, build"]
+    P --> C["Validation<br/>Docker Compose"]
+    B --> I["Images Docker<br/>(push sur main)"]
+    F --> I
+    C --> I
+    I --> R["GitHub Container Registry<br/>ghcr.io"]
+```
+
+Le workflow [.github/workflows/ci.yml](.github/workflows/ci.yml) s'exécute à chaque `push` et `pull request` sur `main`.
+
+| Étape | Contenu |
+|---|---|
+| Intégration continue | compilation et tests de chaque microservice (Java 21), tests et build Angular, validation des fichiers Compose |
+| Livraison continue | sur `main` uniquement, si tout réussit : images `ebank-<service>` étiquetées `latest` et SHA du commit, publiées sur `ghcr.io` |
+
+Il n'y a pas de serveur cible : le pipeline livre des images, il ne les déploie pas.
+
+| Pratique | Mise en œuvre |
+|---|---|
+| Infrastructure as code | Docker Compose, realm Keycloak et initialisation PostgreSQL versionnés |
+| Conteneurisation | une image par service (utilisateur non root), Angular servi par Nginx |
+| Gestion des secrets | `application-local.properties` exclu de Git, du jar et des images ; monté à l'exécution ; publication CI avec `GITHUB_TOKEN` |
+| Automatisation | scripts de démarrage, d'arrêt, de scénarios et de rejeu d'événement |
+| Observabilité | Actuator (`/actuator/health`), Eureka, logs par service, journal d'audit |
+
+## 14. Tests
+
+| Module | Tests | Ce qui est vérifié |
+|---|---|---|
+| credit-service | 6 | bornes du montant et de la durée, motif de refus, décision définitive |
+| notification-service | 3 | idempotence, événement incomplet |
+| audit-service | 3 | journalisation unique, message illisible |
+| ebank-bot | 13 | conversation de dépôt, démarrage sans clés ni serveurs externes |
+| discovery, gateway, customer, ebank | 1 chacun | démarrage du contexte |
+| angular-front | 7 | menus et accès par rôle, composants |
+
+```bash
+mvn -f credit-service/pom.xml verify          # idem pour chaque service
+cd angular-front && npm ci && npx ng test --watch=false
+./scripts/test-scenarios.sh                   # 23 vérifications de bout en bout (application démarrée)
 ```
