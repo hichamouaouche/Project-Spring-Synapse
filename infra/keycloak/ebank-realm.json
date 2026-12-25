@@ -2,7 +2,7 @@
   "realm": "ebank",
   "enabled": true,
   "sslRequired": "none",
-  "registrationAllowed": false,
+  "registrationAllowed": true,
   "loginWithEmailAllowed": true,
   "displayName": "E-Bank",
   "loginTheme": "ebank",
@@ -15,7 +15,8 @@
     "realm": [
       {
         "name": "CLIENT",
-        "description": "Client de la banque"
+        "description": "Client de la banque",
+        "id": "7c1e0a30-0001-4b00-9000-00000000a001"
       },
       {
         "name": "CONSEILLER",
@@ -24,6 +25,10 @@
       {
         "name": "BOT",
         "description": "Compte de service du chatbot (outils MCP de credit-service)"
+      },
+      {
+        "name": "ADMIN",
+        "description": "Administrateur : valide les ouvertures de compte"
       }
     ]
   },
@@ -55,6 +60,15 @@
       "protocol": "openid-connect",
       "clientAuthenticatorType": "client-secret",
       "secret": "ebank-bot-secret-demo",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    },
+    {
+      "clientId": "ebank-onboarding",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "ebank-onboarding-secret-demo",
       "serviceAccountsEnabled": true,
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false
@@ -182,6 +196,38 @@
       "realmRoles": [
         "BOT"
       ]
+    },
+    {
+      "id": "1b6a0c10-0009-4a00-8000-00000000a001",
+      "username": "admin1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Nadia",
+      "lastName": "Bennani",
+      "email": "admin1@ebank.ma",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin1123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ADMIN"
+      ]
+    },
+    {
+      "username": "service-account-ebank-onboarding",
+      "enabled": true,
+      "serviceAccountClientId": "ebank-onboarding",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users"
+        ]
+      }
     }
-  ]
+  ],
+  "bruteForceProtected": true,
+  "resetPasswordAllowed": false,
+  "passwordPolicy": "length(7) and digits(1) and notUsername(undefined)"
 }
