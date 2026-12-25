@@ -100,6 +100,20 @@
       <footer class="foot">E-Bank &copy; {{ year }} · Vos données restent sur nos serveurs, accessibles uniquement après authentification.</footer>
     </div>
   </div>
+
+  <div class="toasts" role="status" aria-live="polite">
+    @for (t of realtime.toasts(); track t.id) {
+      <div class="toast-card" [class]="'toast-card tone-' + t.tone">
+        <i class="bi" [class]="'bi ' + t.icon" aria-hidden="true"></i>
+        <div class="toast-body">
+          <b>{{ t.title }}</b>
+          <span>{{ t.text }}</span>
+          @if (t.link) { <a [routerLink]="t.link" (click)="realtime.dismiss(t.id)">Voir</a> }
+        </div>
+        <button type="button" class="toast-x" (click)="realtime.dismiss(t.id)" aria-label="Fermer"><i class="bi bi-x-lg"></i></button>
+      </div>
+    }
+  </div>
 } @else {
   <router-outlet />
 }

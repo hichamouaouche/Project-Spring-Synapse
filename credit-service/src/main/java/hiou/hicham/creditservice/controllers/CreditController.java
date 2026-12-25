@@ -6,6 +6,7 @@ import hiou.hicham.creditservice.dto.SubmitCreditDto;
 import hiou.hicham.creditservice.entities.Channel;
 import hiou.hicham.creditservice.entities.CreditRequest;
 import hiou.hicham.creditservice.entities.CreditStatus;
+import hiou.hicham.creditservice.events.CreditStream;
 import hiou.hicham.creditservice.security.CurrentUser;
 import hiou.hicham.creditservice.service.CreditService;
 import jakarta.validation.Valid;
@@ -13,7 +14,9 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
@@ -24,9 +27,17 @@ import java.util.List;
 public class CreditController {
 
     private final CreditService service;
+    private final CreditStream stream;
 
-    public CreditController(CreditService service) {
+    public CreditController(CreditService service, CreditStream stream) {
         this.service = service;
+        this.stream = stream;
+    }
+
+    /** Abonnement temps reel : un conseiller recoit toutes les demandes, un client seulement les siennes. */
+    @GetMapping(path = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter stream(Authentication auth) {
+        return stream.subscribe(CurrentUser.from(auth));
     }
 
     /** Depot depuis Angular : l'identite vient du JWT, jamais du corps de la requete. */

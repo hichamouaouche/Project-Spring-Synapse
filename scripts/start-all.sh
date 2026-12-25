@@ -30,7 +30,7 @@ start() { # $1=dossier $2=port
   if [ -f ".run/$1.pid" ] && kill -0 "$(cat .run/$1.pid)" 2>/dev/null; then echo "    $1 deja demarre"; return; fi
   build "$1"
   local jar; jar=$(ls "$ROOT/$1"/target/*.jar | grep -v original | head -1)
-  ( cd "$ROOT/$1" && setsid nohup java $JAVA_OPTS -jar "$jar" > "$ROOT/logs/$1.log" 2>&1 < /dev/null & echo $! > "$ROOT/.run/$1.pid" )
+  ( cd "$ROOT/$1" || exit 1; setsid nohup java $JAVA_OPTS -jar "$jar" > "$ROOT/logs/$1.log" 2>&1 < /dev/null & echo $! > "$ROOT/.run/$1.pid" )
   echo "    $1 demarre (logs/$1.log)"
   wait_port "$2" "$1"
 }

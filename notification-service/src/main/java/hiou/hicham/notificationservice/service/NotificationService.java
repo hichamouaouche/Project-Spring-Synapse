@@ -5,6 +5,7 @@ import hiou.hicham.notificationservice.events.CreditEvent;
 import hiou.hicham.notificationservice.repository.NotificationRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,9 +21,11 @@ public class NotificationService {
     private static final Logger log = LoggerFactory.getLogger(NotificationService.class);
 
     private final NotificationRepository repository;
+    private final ApplicationEventPublisher events;
 
-    public NotificationService(NotificationRepository repository) {
+    public NotificationService(NotificationRepository repository, ApplicationEventPublisher events) {
         this.repository = repository;
+        this.events = events;
     }
 
     /**
@@ -51,6 +54,7 @@ public class NotificationService {
         n.setCreatedAt(Instant.now());
         try {
             repository.saveAndFlush(n);
+            events.publishEvent(new NotificationStream.Created(n));
             log.info("Notification creee pour la demande {} ({})", e.reference(), e.status());
             return true;
         } catch (DataIntegrityViolationException dup) {

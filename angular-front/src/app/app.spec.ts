@@ -2,15 +2,23 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
+import { Subject } from 'rxjs';
 import { App } from './app';
 import { AuthService } from './services/auth.service';
 import { AppUser } from './model/user.model';
+import { RealtimeService } from './services/realtime.service';
 
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        // pas de vraie connexion temps réel dans les tests
+        { provide: RealtimeService, useValue: { start() {}, stop() {}, dismiss() {}, toasts: () => [], notification$: new Subject(), creditChanged$: new Subject() } },
+      ],
     }).compileComponents();
   });
 

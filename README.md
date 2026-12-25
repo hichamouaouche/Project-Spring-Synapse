@@ -77,6 +77,17 @@ Les deux parcours de dépôt aboutissent au **même** `credit-service` :
 | **audit-service** *(extension)* | Consommateur Kafka indépendant : historique des dépôts et décisions, consultable par référence. |
 | **Kafka** | Bus d'événements : `credit.created`, `credit.decided` (3 partitions, clé = référence). |
 
+## Mise à jour en temps réel
+
+Les écrans se mettent à jour sans rechargement grâce aux Server-Sent Events :
+
+| Flux (via la Gateway) | Qui reçoit |
+|---|---|
+| `GET /CREDIT-SERVICE/credits/stream` | conseiller : toutes les demandes ; client : les siennes uniquement |
+| `GET /NOTIFICATION-SERVICE/notifications/stream` | client : ses nouvelles notifications |
+
+L'événement est diffusé après le commit en base. Le jeton Keycloak est envoyé dans l'en-tête `Authorization` (lecture avec `fetch`), et la connexion est rétablie automatiquement après une coupure. Les abonnements sont gardés en mémoire : avec plusieurs instances d'un service, il faudrait les alimenter depuis Kafka.
+
 ## 2. Prérequis
 
 Java 21, Maven 3.9+, Node 20+ (npm), Docker + Docker Compose. Ports utilisés : 4200, 5432, 8056–8062, 8180, 8761, 9092, 9999.

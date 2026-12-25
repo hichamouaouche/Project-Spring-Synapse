@@ -1,8 +1,10 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { CreditService } from '../services/credit.service';
+import { RealtimeService } from '../services/realtime.service';
 import { CreditRequest, STATUS_LABEL } from '../model/credit.model';
 import { DataState, RequestStatus } from '../model/state.model';
 import { httpErrorMessage } from '../utils/http-error';
@@ -19,6 +21,7 @@ export class MyCredits {
   protected readonly badge = statusBadge;
   private fb = inject(FormBuilder);
   private creditService = inject(CreditService);
+  private realtime = inject(RealtimeService);
 
   protected readonly state = signal<DataState<CreditRequest[]>>({ status: RequestStatus.LOADING });
 
@@ -42,9 +45,11 @@ export class MyCredits {
 
   constructor() {
     this.load();
+    // Temps réel : une demande créée ou décidée (ici, Telegram, autre conseiller…) recharge la liste sans clignotement
+    this.realtime.creditChanged$.pipe(takeUntilDestroyed()).subscribe(() => this.load(true));
   }
 
-  load() {
+  load(_silent = false) {
     this.creditService.mine().subscribe({
       next: (list) => this.state.set({ status: RequestStatus.SUCCESS, data: list }),
       error: (err) => this.state.set({ status: RequestStatus.ERROR, errorMessage: httpErrorMessage(err) }),

@@ -1,8 +1,10 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { CreditService } from '../services/credit.service';
+import { RealtimeService } from '../services/realtime.service';
 import { AuditEntry, CreditRequest, CreditStatus, STATUS_LABEL } from '../model/credit.model';
 import { DataState, RequestStatus } from '../model/state.model';
 import { httpErrorMessage } from '../utils/http-error';
@@ -18,6 +20,7 @@ export class AdvisorCredits {
   protected readonly statusLabel = STATUS_LABEL;
   protected readonly badge = statusBadge;
   private creditService = inject(CreditService);
+  private realtime = inject(RealtimeService);
 
   protected readonly state = signal<DataState<CreditRequest[]>>({ status: RequestStatus.LOADING });
 
@@ -45,13 +48,21 @@ export class AdvisorCredits {
 
   constructor() {
     this.load();
+    // Temps réel : une demande créée ou décidée (ici, Telegram, autre conseiller…) recharge la liste sans clignotement
+    this.realtime.creditChanged$.pipe(takeUntilDestroyed()).subscribe(() => this.load(true));
   }
 
-  load() {
-    this.state.set({ status: RequestStatus.LOADING });
+  load(silent = false) {
+    if (!silent) this.state.set({ status: RequestStatus.LOADING });
     this.creditService.all({ from: this.from, to: this.to }, this.status).subscribe({
-      next: (list) => this.state.set({ status: RequestStatus.SUCCESS, data: list }),
-      error: (err) => this.state.set({ status: RequestStatus.ERROR, errorMessage: httpErrorMessage(err) }),
+      next: (list) => {
+        this.state.set({ status: RequestStatus.SUCCESS, data: list });
+        // la demande ouverte dans le panneau a pu changer entre-temps (décidée par un collègue)
+        const open = this.selected();
+        const fresh = open && list.find((c) => c.reference === open.reference);
+        if (fresh && fresh.status !== open.status) this.selected.set(fresh);
+      },
+      error: (err) => { if (!silent) this.state.set({ status: RequestStatus.ERROR, errorMessage: httpErrorMessage(err) }); },
     });
   }
 

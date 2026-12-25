@@ -1,9 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { CreditService } from '../services/credit.service';
+import { RealtimeService } from '../services/realtime.service';
 import { AuthService } from '../services/auth.service';
 import { CreditRequest, CreditStats, STATUS_LABEL } from '../model/credit.model';
 import { DataState, RequestStatus } from '../model/state.model';
@@ -28,6 +30,7 @@ export class Dashboard {
   protected readonly statusLabel = STATUS_LABEL;
   protected readonly auth = inject(AuthService);
   private creditService = inject(CreditService);
+  private realtime = inject(RealtimeService);
 
   protected readonly state = signal<DataState<DashData>>({ status: RequestStatus.LOADING });
   protected from = '';
@@ -37,14 +40,16 @@ export class Dashboard {
 
   constructor() {
     this.load();
+    // Temps réel : une demande créée ou décidée (ici, Telegram, autre conseiller…) recharge la liste sans clignotement
+    this.realtime.creditChanged$.pipe(takeUntilDestroyed()).subscribe(() => this.load(true));
   }
 
-  load() {
-    this.state.set({ status: RequestStatus.LOADING });
+  load(silent = false) {
+    if (!silent) this.state.set({ status: RequestStatus.LOADING });
     const period = { from: this.from, to: this.to };
     forkJoin({ stats: this.creditService.stats(period), credits: this.creditService.all(period) }).subscribe({
       next: (data) => this.state.set({ status: RequestStatus.SUCCESS, data }),
-      error: (err) => this.state.set({ status: RequestStatus.ERROR, errorMessage: httpErrorMessage(err) }),
+      error: (err) => { if (!silent) this.state.set({ status: RequestStatus.ERROR, errorMessage: httpErrorMessage(err) }); },
     });
   }
 

@@ -1,15 +1,25 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { API } from '../config/api.config';
 import { AppNotification } from '../model/credit.model';
+import { RealtimeService } from './realtime.service';
 
 @Injectable({ providedIn: 'root' })
 export class NotificationService {
   private http = inject(HttpClient);
+  private realtime = inject(RealtimeService);
 
   readonly items = signal<AppNotification[]>([]);
   readonly unread = computed(() => this.items().filter((n) => !n.read).length);
+
+  constructor() {
+    // Nouvelle notification poussée par le serveur : elle apparaît en tête de liste, le badge se met à jour
+    this.realtime.notification$.pipe(takeUntilDestroyed()).subscribe((n) =>
+      this.items.update((list) => (list.some((x) => x.id === n.id) ? list : [n, ...list])),
+    );
+  }
 
   /** Recharge les notifications du client connecté (le badge du menu en dépend). */
   refresh(): Observable<AppNotification[]> {

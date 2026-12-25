@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { catchError, forkJoin, map, of } from 'rxjs';
+import { EMPTY, catchError, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 import { AccountService } from '../services/account.service';
 import { CustomerService } from '../services/customer.service';
 import { CreditService } from '../services/credit.service';
@@ -13,6 +13,7 @@ import { DataState, RequestStatus } from '../model/state.model';
 import { httpErrorMessage } from '../utils/http-error';
 import { statusBadge } from '../utils/credit-format';
 import { AuthService } from '../services/auth.service';
+import { RealtimeService } from '../services/realtime.service';
 
 type HomeData = { accounts: Account[]; customers: Customer[] };
 
@@ -30,6 +31,7 @@ export class Home {
   private customerService = inject(CustomerService);
   private creditService = inject(CreditService);
   protected readonly auth = inject(AuthService);
+  private realtime = inject(RealtimeService);
   protected readonly today = new Date();
 
   // forkJoin : on attend les deux réponses (comptes + clients) en parallèle
@@ -50,7 +52,12 @@ export class Home {
 
   // Espace client : ses demandes les plus récentes (le serveur ne renvoie que les siennes)
   protected readonly mine = toSignal(
-    (this.auth.isClient() ? this.creditService.mine() : of<CreditRequest[]>([])).pipe(
+    // temps réel : la liste est relue à chaque événement (switchMap : seul le dernier résultat compte)
+    this.realtime.creditChanged$.pipe(
+      startWith(undefined),
+      switchMap(() => (this.auth.isClient() ? this.creditService.mine() : of<CreditRequest[]>([])).pipe(
+        catchError(() => EMPTY), // erreur ponctuelle : on garde la liste déjà affichée
+      )),
       map((list) => [...list].sort((a, b) => b.submittedAt.localeCompare(a.submittedAt))),
       catchError(() => of<CreditRequest[]>([])),
     ),
