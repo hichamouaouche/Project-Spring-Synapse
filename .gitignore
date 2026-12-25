@@ -35,3 +35,13 @@ ebank-bot/src/main/resources/application-local.properties
 *~
 logs/
 .run/
+node_modules/
+
+### Secrets : jamais dans Git ###
+**/application-local.properties
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks

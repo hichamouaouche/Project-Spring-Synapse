@@ -133,6 +133,15 @@
     </dependencyManagement>
 
     <build>
+        <resources>
+            <!-- les clés locales ne sont jamais empaquetées dans le jar ni dans l'image Docker -->
+            <resource>
+                <directory>src/main/resources</directory>
+                <excludes>
+                    <exclude>application-local.properties</exclude>
+                </excludes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
