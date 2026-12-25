@@ -17,7 +17,7 @@ describe('App', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         // pas de vraie connexion temps réel dans les tests
-        { provide: RealtimeService, useValue: { start() {}, stop() {}, dismiss() {}, toasts: () => [], notification$: new Subject(), creditChanged$: new Subject() } },
+        { provide: RealtimeService, useValue: { start() {}, stop() {}, dismiss() {}, toasts: () => [], notification$: new Subject(), creditChanged$: new Subject(), reconnected$: new Subject() } },
       ],
     }).compileComponents();
   });

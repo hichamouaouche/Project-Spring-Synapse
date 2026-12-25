@@ -4,12 +4,14 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { API } from '../config/api.config';
 import { AppNotification } from '../model/credit.model';
+import { AuthService } from './auth.service';
 import { RealtimeService } from './realtime.service';
 
 @Injectable({ providedIn: 'root' })
 export class NotificationService {
   private http = inject(HttpClient);
   private realtime = inject(RealtimeService);
+  private auth = inject(AuthService);
 
   readonly items = signal<AppNotification[]>([]);
   readonly unread = computed(() => this.items().filter((n) => !n.read).length);
@@ -19,6 +21,9 @@ export class NotificationService {
     this.realtime.notification$.pipe(takeUntilDestroyed()).subscribe((n) =>
       this.items.update((list) => (list.some((x) => x.id === n.id) ? list : [n, ...list])),
     );
+    this.realtime.reconnected$.pipe(takeUntilDestroyed()).subscribe(() => {
+      if (this.auth.isClient()) this.refresh().subscribe({ error: () => undefined });
+    });
   }
 
   /** Recharge les notifications du client connecté (le badge du menu en dépend). */

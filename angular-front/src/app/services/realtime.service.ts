@@ -32,9 +32,28 @@ export class RealtimeService {
   readonly creditChanged$ = new Subject<void>();
   /** Nouvelle notification reçue pour le client connecté. */
   readonly notification$ = new Subject<AppNotification>();
+  /** Émet quand un flux est rétabli : des événements ont pu être manqués, il faut recharger. */
+  readonly reconnected$ = new Subject<void>();
   readonly toasts = signal<Toast[]>([]);
+  private wanted = false;
+  private opened = false;
+
+  constructor() {
+    // Un navigateur limite le nombre de connexions par serveur : un onglet masqué ferme ses flux,
+    // puis les rouvre (et recharge ses données) quand il redevient visible.
+    document.addEventListener('visibilitychange', () => {
+      if (!this.wanted) return;
+      if (document.hidden) this.disconnect();
+      else this.connect();
+    });
+  }
 
   start() {
+    this.wanted = true;
+    if (!document.hidden) this.connect();
+  }
+
+  private connect() {
     if (this.controller) return;
     this.controller = new AbortController();
     const signal = this.controller.signal;
@@ -44,11 +63,25 @@ export class RealtimeService {
         if (event === 'notification') this.notification$.next(JSON.parse(data) as AppNotification);
       });
     }
+    // réouverture après un onglet masqué : rattraper ce qui s'est passé entre-temps
+    if (this.opened) this.catchUp();
+    this.opened = true;
+  }
+
+  private catchUp() {
+    this.creditChanged$.next();
+    this.reconnected$.next();
+  }
+
+  private disconnect() {
+    this.controller?.abort();
+    this.controller = null;
   }
 
   stop() {
-    this.controller?.abort();
-    this.controller = null;
+    this.wanted = false;
+    this.opened = false;
+    this.disconnect();
     this.toasts.set([]);
   }
 
@@ -102,7 +135,7 @@ export class RealtimeService {
         if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
         attempt = 0;
         // après une coupure, des événements ont pu être manqués : on demande un rechargement
-        if (connectedBefore) this.creditChanged$.next();
+        if (connectedBefore) this.catchUp();
         connectedBefore = true;
         const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
         let buffer = '';
