@@ -1,74 +1,103 @@
-<div class="page-head"><div>
-  <h2>Mon compte Telegram</h2>
-  <p class="text-body-secondary mb-0">
-    Associez votre compte Telegram à votre identité E-Bank pour déposer une demande de crédit depuis le chatbot.
-  </p>
-</div></div>
+<div class="page-head">
+  <div>
+    <h2>Mon compte Telegram</h2>
+    <p>Associez votre compte Telegram à votre identité E-Bank pour déposer une demande de crédit depuis le chat, ici ou dans Telegram.</p>
+  </div>
+</div>
 
 @if (errorMessage()) {
   <div class="alert alert-danger">{{ errorMessage() }}</div>
 }
 
-<div class="row g-4">
-  <div class="col-lg-6">
-    <div class="card h-100">
-      <div class="card-body">
-        <h5 class="card-title"><i class="bi bi-telegram text-primary"></i> État de l'association</h5>
-        @if (status(); as s) {
-          @if (s.linked) {
-            <p class="mb-3">
-              <span class="badge text-bg-success">Associé</span>
-              depuis le {{ s.linkedAt | date: 'dd/MM/yyyy HH:mm' }}
-            </p>
-            <p class="small text-body-secondary">Discutez avec le bot ci-contre, ou dans Telegram : c'est la même conversation (<code>/credit</code> pour déposer une demande).</p>
-            <button class="btn btn-outline-danger btn-sm" (click)="unlink()">Dissocier mon compte Telegram</button>
+@if (!status()) {
+  <div class="text-center py-5"><div class="spinner-border text-primary" role="status"></div></div>
+} @else if (status()?.linked) {
+  <div class="row g-4 align-items-start">
+    <div class="col-lg-4">
+      <div class="card">
+        <div class="card-body">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <span class="tg-icon"><i class="bi bi-telegram"></i></span>
+            <div>
+              <div class="fw-semibold">Compte associé</div>
+              <div class="small text-body-secondary">depuis le {{ status()!.linkedAt | date: "dd/MM/yyyy 'à' HH:mm" }}</div>
+            </div>
+            <span class="badge text-bg-success ms-auto">Associé</span>
+          </div>
+
+          <h6 class="mt-4 mb-2">Commandes du bot</h6>
+          <dl class="cmds">
+            <dt><code>/credit</code></dt><dd>Déposer une demande de crédit</dd>
+            <dt><code>/annuler</code></dt><dd>Abandonner la demande en cours</dd>
+            <dt><code>/aide</code></dt><dd>Afficher l'aide</dd>
+          </dl>
+
+          <div class="note">
+            <i class="bi bi-shield-check"></i>
+            <span>Rien n'est enregistré sans votre « OUI » explicite après le récapitulatif.</span>
+          </div>
+
+          <hr />
+          @if (confirmUnlink()) {
+            <p class="small mb-2">Le bot ne pourra plus déposer de demande en votre nom.</p>
+            <div class="d-flex gap-2">
+              <button class="btn btn-sm btn-danger" (click)="unlink()">Dissocier</button>
+              <button class="btn btn-sm btn-outline-secondary" (click)="confirmUnlink.set(false)">Garder</button>
+            </div>
           } @else {
-            <p><span class="badge text-bg-secondary">Non associé</span></p>
-            <p class="small text-body-secondary mb-0">Générez un code, puis envoyez-le au bot (étapes ci-contre).</p>
+            <button class="btn btn-sm btn-link text-danger p-0" (click)="confirmUnlink.set(true)">
+              <i class="bi bi-link-45deg"></i> Dissocier mon compte Telegram
+            </button>
           }
-        } @else {
-          <div class="spinner-border spinner-border-sm text-primary"></div>
-        }
+        </div>
       </div>
     </div>
-  </div>
-
-  @if (status()?.linked) {
-    <div class="col-lg-6">
+    <div class="col-lg-8">
       <app-telegram-chat />
     </div>
-  } @else {
-  <div class="col-lg-6">
-    <div class="card h-100">
-      <div class="card-body">
-        <h5 class="card-title"><i class="bi bi-key text-primary"></i> Associer mon compte</h5>
-        <ol class="small">
-          <li>Cliquez sur « Générer un code ».</li>
-          <li>Scannez le QR code avec l'appareil photo de votre téléphone : Telegram s'ouvre sur le bot.</li>
-          <li>Appuyez sur <strong>Démarrer</strong> : le compte est associé automatiquement.</li>
-        </ol>
-        <button class="btn btn-primary" (click)="generate()" [disabled]="loading()">
-          @if (loading()) { <span class="spinner-border spinner-border-sm"></span> }
-          Générer un code
-        </button>
-        @if (code(); as c) {
-          <div class="text-center mt-3">
+  </div>
+} @else {
+  <div class="row g-4 align-items-start">
+    <div class="col-lg-6">
+      <div class="card">
+        <div class="card-body">
+          <h5 class="card-title"><i class="bi bi-link-45deg"></i> Associer mon compte</h5>
+          <ol class="steps">
+            <li><b>Générez un code</b><span>Il est à usage unique et valable 10 minutes.</span></li>
+            <li><b>Scannez le QR code</b><span>Avec l'appareil photo de votre téléphone : Telegram s'ouvre sur le bot.</span></li>
+            <li><b>Appuyez sur Démarrer</b><span>Le compte est associé automatiquement, cette page se met à jour.</span></li>
+          </ol>
+          <button class="btn btn-primary" (click)="generate()" [disabled]="loading()">
+            @if (loading()) { <span class="spinner-border spinner-border-sm"></span> }
+            <i class="bi bi-qr-code"></i> Générer un code
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="card">
+        <div class="card-body text-center">
+          @if (code(); as c) {
             @if (qr(); as img) {
-              <img [src]="img" width="220" height="220" alt="QR code d'association Telegram" class="border rounded p-1 bg-white" />
-              <div class="mt-2">
+              <img [src]="img" width="220" height="220" alt="QR code d'association Telegram" class="qr" />
+              <div class="mt-3">
                 <a class="btn btn-sm btn-outline-primary" [href]="c.deepLink" target="_blank" rel="noopener">
                   <i class="bi bi-telegram"></i> Ouvrir Telegram sur cet appareil
                 </a>
               </div>
             }
-          </div>
-          <div class="alert alert-info mt-3 mb-0">
-            Sans QR code, envoyez au bot : <strong class="font-monospace">/lier {{ c.code }}</strong>
-            <div class="small mt-1">Code à usage unique, valable jusqu'à {{ c.expiresAt | date: 'HH:mm' }}.</div>
-          </div>
-        }
+            <div class="alert alert-info mt-3 mb-0 text-start">
+              Sans QR code, envoyez au bot : <strong class="font-monospace">/lier {{ c.code }}</strong>
+              <div class="small mt-1">Valable jusqu'à {{ c.expiresAt | date: 'HH:mm' }}.</div>
+            </div>
+          } @else {
+            <div class="qr-empty">
+              <i class="bi bi-qr-code-scan"></i>
+              <p class="mb-0">Votre QR code d'association apparaîtra ici.</p>
+            </div>
+          }
+        </div>
       </div>
     </div>
   </div>
-  }
-</div>
+}

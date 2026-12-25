@@ -10,6 +10,7 @@ import * as QRCode from 'qrcode';
   selector: 'app-telegram-link',
   imports: [DatePipe, TelegramChat],
   templateUrl: './telegram-link.html',
+  styleUrl: './telegram-link.css',
 })
 export class TelegramLink implements OnDestroy {
   private service = inject(TelegramService);
@@ -19,6 +20,7 @@ export class TelegramLink implements OnDestroy {
   protected readonly qr = signal<string | null>(null);
   private poll?: ReturnType<typeof setInterval>;
   protected readonly loading = signal(false);
+  protected readonly confirmUnlink = signal(false);
   protected readonly errorMessage = signal('');
 
   constructor() {
@@ -92,6 +94,7 @@ export class TelegramLink implements OnDestroy {
       next: () => {
         this.code.set(null);
         this.qr.set(null);
+        this.confirmUnlink.set(false);
         this.refresh();
       },
       error: (err) => this.errorMessage.set(httpErrorMessage(err)),

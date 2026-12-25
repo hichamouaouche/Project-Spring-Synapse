@@ -1,0 +1,15 @@
+.tg-icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--eb-chip-info-bg); color: #229ed9; font-size: 1.5rem; flex: none; }
+.cmds { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem 0.9rem; margin: 0 0 1rem; align-items: baseline; }
+.cmds dt { margin: 0; }
+.cmds dd { margin: 0; color: var(--bs-secondary-color); font-size: 0.9rem; }
+code { color: var(--bs-primary); background: var(--eb-chip-info-bg); padding: 0.1rem 0.45rem; border-radius: 6px; font-size: 0.85rem; }
+.note { display: flex; gap: 0.6rem; padding: 0.7rem 0.85rem; border-radius: 10px; background: var(--eb-chip-ok-bg); color: var(--eb-chip-ok); font-size: 0.87rem; line-height: 1.4; }
+.note i { font-size: 1.1rem; }
+
+.steps { list-style: none; counter-reset: step; padding: 0; margin: 0 0 1.4rem; display: grid; gap: 1rem; }
+.steps li { counter-increment: step; display: grid; grid-template-columns: 30px 1fr; column-gap: 0.8rem; }
+.steps li::before { content: counter(step); grid-row: span 2; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--eb-ink); color: #fff; font-weight: 600; font-size: 0.85rem; }
+.steps li span { color: var(--bs-secondary-color); font-size: 0.9rem; }
+.qr { border: 1px solid var(--bs-border-color); border-radius: 12px; padding: 0.5rem; background: #fff; }
+.qr-empty { display: grid; place-items: center; gap: 0.6rem; min-height: 260px; color: var(--bs-secondary-color); }
+.qr-empty i { font-size: 3.5rem; opacity: 0.45; }
