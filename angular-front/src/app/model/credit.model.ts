@@ -60,4 +60,5 @@ export interface TelegramLinkCode {
 export interface TelegramLinkStatus {
   linked: boolean;
   linkedAt?: string;
+  telegramId?: number;
 }

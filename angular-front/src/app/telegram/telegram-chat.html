@@ -1,0 +1,41 @@
+<div class="tg-chat">
+  <div class="tg-header">
+    <i class="bi bi-telegram"></i>
+    <div>
+      <div class="fw-semibold">E-Bank Bot</div>
+      <div class="small opacity-75">Même conversation que dans Telegram</div>
+    </div>
+  </div>
+
+  <div class="tg-messages" #scroller>
+    @for (l of lines(); track $index) {
+      <div class="tg-row" [class.me]="l.from === 'me'">
+        <div class="tg-bubble" [class.me]="l.from === 'me'">
+          <div class="tg-text">{{ l.text }}</div>
+          <div class="tg-time">{{ l.time.getHours().toString().padStart(2, '0') }}:{{ l.time.getMinutes().toString().padStart(2, '0') }}</div>
+        </div>
+      </div>
+    }
+    @if (sending()) {
+      <div class="tg-row"><div class="tg-bubble"><span class="spinner-border spinner-border-sm"></span></div></div>
+    }
+  </div>
+
+  @if (error()) {
+    <div class="alert alert-danger py-1 small m-2 mb-0">{{ error() }}</div>
+  }
+
+  <div class="tg-shortcuts">
+    @for (s of shortcuts; track s.label) {
+      <button type="button" class="btn btn-sm btn-outline-primary" (click)="send(s.send)" [disabled]="sending()">{{ s.label }}</button>
+    }
+  </div>
+
+  <form class="tg-input" (ngSubmit)="send()">
+    <input class="form-control" name="draft" [(ngModel)]="draft" maxlength="200" autocomplete="off"
+           placeholder="Écrire un message…" />
+    <button class="btn btn-primary" type="submit" [disabled]="sending() || !draft.trim()" aria-label="Envoyer">
+      <i class="bi bi-send"></i>
+    </button>
+  </form>
+</div>

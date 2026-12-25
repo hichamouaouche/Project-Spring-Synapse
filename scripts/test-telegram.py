@@ -125,6 +125,30 @@ check("audit : depot (TELEGRAM) + decision", [a["type"] for a in audit] == ["CRE
 stats = json.loads(http("GET", GW + "/CREDIT-SERVICE/credits/stats", ADV)[1])
 check("tableau de bord : compteurs communs aux deux canaux", stats["total"] >= 1 and stats["accepted"] >= 1)
 
+print("== Chat integre a Angular (meme conversation que Telegram)")
+WEB = GW + "/EBANK-BOT/web-chat/message"
+def say(tok, text):
+    st, body, _ = http("POST", WEB, tok, {"text": text})
+    return st, (json.loads(body) if st == 200 else None)
+check("sans jeton -> 401", http("POST", WEB, None, {"text": "/credit"})[0] == 401)
+check("direct sur le bot sans jeton -> 401", http("POST", "http://localhost:8058/web-chat/message", None, {"text": "/credit"})[0] == 401)
+check("conseiller -> 403", http("POST", WEB, ADV, {"text": "/credit"})[0] == 403)
+st, r = say(C2, "/credit")
+check("client2 (non associe) : pas de depot possible", st == 200 and r["linked"] is False)
+before = len(my_credits(C1))
+check("client1 : /credit demande le montant", "montant" in say(C1, "/credit")[1]["reply"].lower())
+check("client1 : montant invalide refuse", "invalide" in say(C1, "10")[1]["reply"].lower())
+say(C1, "60000")
+rep = say(C1, "12")[1]["reply"]
+check("client1 : recapitulatif avant confirmation", "OUI" in rep and "60" in rep)
+check("rien n'est cree avant le OUI", len(my_credits(C1)) == before)
+rep = say(C1, "OUI")[1]["reply"]
+check("client1 : OUI -> reference", "CR-" in rep)
+mine = my_credits(C1)
+check("la demande est dans l'espace du client, canal TELEGRAM", len(mine) == before + 1 and any(c["channel"] == "TELEGRAM" and c["reference"] in rep for c in mine))
+check("/lier refuse depuis le chat web", "deja associe" in say(C1, "/lier ABCD2345")[1]["reply"].lower())
+check("message vide -> 400", http("POST", WEB, C1, {"text": " "})[0] == 400)
+
 print("== Dissociation")
 check("dissociation par le client", http("DELETE", GW + "/CREDIT-SERVICE/telegram/link", C1)[0] == 200)
 check("depot refuse apres dissociation", mcp.call("telegram_submit_credit_request", telegramId=T1, amount=50000, durationMonths=24)["ok"] is False)

@@ -10,6 +10,7 @@ export const API = {
   notifications: `${GATEWAY_URL}/NOTIFICATION-SERVICE/notifications`,
   audit: `${GATEWAY_URL}/AUDIT-SERVICE/audit`,
   telegram: `${GATEWAY_URL}/CREDIT-SERVICE/telegram`,
+  webChat: `${GATEWAY_URL}/EBANK-BOT/web-chat/message`,
 };
 
 // Serveur d'identité Keycloak (OpenID Connect, flux Authorization Code + PKCE)

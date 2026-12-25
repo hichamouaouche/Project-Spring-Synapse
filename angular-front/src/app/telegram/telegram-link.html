@@ -20,7 +20,7 @@
               <span class="badge text-bg-success">Associé</span>
               depuis le {{ s.linkedAt | date: 'dd/MM/yyyy HH:mm' }}
             </p>
-            <p class="small text-body-secondary">Dans Telegram, envoyez <code>/credit</code> au bot pour déposer une demande.</p>
+            <p class="small text-body-secondary">Discutez avec le bot ci-contre, ou dans Telegram : c'est la même conversation (<code>/credit</code> pour déposer une demande).</p>
             <button class="btn btn-outline-danger btn-sm" (click)="unlink()">Dissocier mon compte Telegram</button>
           } @else {
             <p><span class="badge text-bg-secondary">Non associé</span></p>
@@ -33,6 +33,11 @@
     </div>
   </div>
 
+  @if (status()?.linked) {
+    <div class="col-lg-6">
+      <app-telegram-chat />
+    </div>
+  } @else {
   <div class="col-lg-6">
     <div class="card h-100">
       <div class="card-body">
@@ -65,4 +70,5 @@
       </div>
     </div>
   </div>
+  }
 </div>

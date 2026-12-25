@@ -208,6 +208,8 @@ La conversation (confirmation explicite, annulation, expiration, interruption) e
    `NON`, `/annuler`, un message ambigu, un délai de 10 minutes ou un redémarrage du bot : **aucune demande n'est créée**.
 3. **Appel MCP** : après le OUI, le bot appelle l'outil `telegram_submit_credit_request` de `credit-service` (jeton Keycloak du compte de service `ebank-bot`)
    et renvoie la **référence** au client. Le même `CreditService` que pour Angular valide la demande, l'enregistre et publie l'événement Kafka.
+   Une fois le compte associé, la page **Mon Telegram** affiche directement le **chat du bot** (même conversation et même brouillon que dans Telegram) :
+   le client peut déposer sa demande sans quitter l'application bancaire (`POST /EBANK-BOT/web-chat/message`, JWT du client validé par le bot, rôle CLIENT, identité retrouvée par l'association enregistrée ; capture : `docs/screens/telegram-chat-angular.jpg`).
 4. La demande apparaît dans l'**espace Angular du client** et chez le conseiller (canal « Telegram »), alimente le tableau de bord, les notifications et l'audit.
 
 La conversation est une **machine à états déterministe** (pas de LLM) : un modèle de langage ne peut pas déposer une demande sans confirmation.

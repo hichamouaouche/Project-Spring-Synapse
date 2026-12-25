@@ -17,7 +17,7 @@ import java.time.Instant;
 public class TelegramController {
 
     public record LinkCodeDto(String code, Instant expiresAt, String deepLink) { }
-    public record LinkStatusDto(boolean linked, Instant linkedAt) { }
+    public record LinkStatusDto(boolean linked, Instant linkedAt, Long telegramId) { }
 
     private final TelegramService service;
     private final String botUsername;
@@ -39,8 +39,8 @@ public class TelegramController {
     @GetMapping("/link")
     public LinkStatusDto status(Authentication auth) {
         return service.linkOf(CurrentUser.from(auth).id())
-                .map(l -> new LinkStatusDto(true, l.getLinkedAt()))
-                .orElse(new LinkStatusDto(false, null));
+                .map(l -> new LinkStatusDto(true, l.getLinkedAt(), l.getTelegramId()))
+                .orElse(new LinkStatusDto(false, null, null));
     }
 
     @DeleteMapping("/link")

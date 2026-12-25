@@ -3,11 +3,12 @@ import { DatePipe } from '@angular/common';
 import { TelegramService } from '../services/telegram.service';
 import { TelegramLinkCode, TelegramLinkStatus } from '../model/credit.model';
 import { httpErrorMessage } from '../utils/http-error';
+import { TelegramChat } from './telegram-chat';
 import * as QRCode from 'qrcode';
 
 @Component({
   selector: 'app-telegram-link',
-  imports: [DatePipe],
+  imports: [DatePipe, TelegramChat],
   templateUrl: './telegram-link.html',
 })
 export class TelegramLink implements OnDestroy {

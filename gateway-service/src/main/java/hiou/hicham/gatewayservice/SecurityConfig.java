@@ -37,6 +37,8 @@ public class SecurityConfig {
                         .pathMatchers("/actuator/health/**").permitAll()
                         // Les outils MCP sont reserves aux appels internes (agent IA) : jamais exposes par la Gateway
                         .pathMatchers("/*/mcp", "/*/mcp/**").denyAll()
+                        // Chat Telegram integre a l'espace client (le bot re-valide le JWT et le role CLIENT)
+                        .pathMatchers("/EBANK-BOT/web-chat/**").hasRole("CLIENT")
                         // Clients, comptes et assistant IA (qui dispose des outils clients/comptes) : reserves aux conseillers
                         .pathMatchers("/CUSTOMER-SERVICE/**", "/EBANK-SERVICE/**", "/EBANK-BOT/**").hasRole("CONSEILLER")
                         // Le reste (credits, notifications, audit) : authentifie, droits fins dans chaque service
