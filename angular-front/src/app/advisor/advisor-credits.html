@@ -1,5 +1,5 @@
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-  <h2 class="fw-bold mb-0">Demandes de crédit</h2>
+<div class="page-head">
+  <div><h2>Demandes de crédit</h2><p>Consultez, filtrez et traitez les demandes déposées depuis Angular et Telegram.</p></div>
   <button class="btn btn-outline-secondary" (click)="load()" title="Rafraîchir"><i class="bi bi-arrow-clockwise"></i></button>
 </div>
 
@@ -114,7 +114,7 @@
                 <td class="text-end">{{ c.amount | currency: 'MAD' }}</td>
                 <td>{{ c.durationMonths }} mois</td>
                 <td><span class="badge text-bg-light border">{{ c.channel === 'TELEGRAM' ? 'Telegram' : 'Angular' }}</span></td>
-                <td>
+                <td class="wrap">
                   <span class="badge" [class]="badge(c.status)">{{ statusLabel[c.status] }}</span>
                   @if (c.decisionReason) { <div class="small text-body-secondary">{{ c.decisionReason }}</div> }
                 </td>

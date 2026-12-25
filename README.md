@@ -249,9 +249,17 @@ Les événements rejoués ne sont pas dupliqués (contrainte d'unicité sur `eve
 
 | | |
 |---|---|
+| Page de connexion (thème Keycloak `ebank`) | ![connexion](docs/screens/00-connexion.jpg) |
 | Espace client : dépôt et historique | ![client](docs/screens/01-client-demandes.jpg) |
 | Conseiller : demandes à traiter | ![conseiller](docs/screens/02-conseiller-demandes.jpg) |
 | Conseiller : tableau de bord | ![dashboard](docs/screens/03-conseiller-dashboard.jpg) |
+
+### Design
+
+Interface réalisée sans ressource externe : barre latérale par rôle, polices IBM Plex Sans auto-hébergées (chiffres tabulaires pour les montants),
+statuts lisibles par leur libellé (jamais par la seule couleur), montants au format français (`50 000,00 MAD`), mode sombre, menu repliable sur mobile.
+La page de connexion est un thème Keycloak personnalisé (`infra/keycloak/themes/ebank`, monté par `docker-compose.yml`, activé par le realm) :
+panneau de marque, formulaire en français, message d'erreur explicite. Il s'applique après `docker compose up -d keycloak`.
 
 ## 12. Structure du dépôt
 

@@ -4,6 +4,11 @@
   "sslRequired": "none",
   "registrationAllowed": false,
   "loginWithEmailAllowed": true,
+  "displayName": "E-Bank",
+  "loginTheme": "ebank",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["fr"],
+  "defaultLocale": "fr",
   "roles": {
     "realm": [
       {

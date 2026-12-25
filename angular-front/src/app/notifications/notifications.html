@@ -1,7 +1,7 @@
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="page-head">
   <div>
-    <h2 class="fw-bold mb-1">Notifications</h2>
-    <p class="text-body-secondary mb-0">Décisions prises sur vos demandes de crédit.</p>
+    <h2>Notifications</h2>
+    <p>Décisions prises sur vos demandes de crédit.</p>
   </div>
   <button class="btn btn-outline-secondary" (click)="load()" title="Rafraîchir"><i class="bi bi-arrow-clockwise"></i></button>
 </div>
@@ -15,11 +15,11 @@
   <div class="list-group">
     @for (n of service.items(); track n.id) {
       <div class="list-group-item d-flex justify-content-between align-items-start gap-3"
-           [class.fw-semibold]="!n.read">
+           [class.unread]="!n.read">
         <div>
           <span class="badge me-2" [class]="badge(n.status)">{{ statusLabel[n.status] }}</span>
           <span class="font-monospace small text-body-secondary">{{ n.reference }}</span>
-          <div class="mt-1">{{ n.message }}</div>
+          <div class="mt-1" [class.fw-medium]="!n.read">{{ n.message }}</div>
           <div class="small text-body-secondary fw-normal">{{ n.createdAt | date: 'dd/MM/yyyy HH:mm' }}</div>
         </div>
         @if (!n.read) {

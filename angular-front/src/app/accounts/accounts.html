@@ -1,6 +1,6 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <div>
-    <h2 class="fw-bold mb-0">Comptes bancaires</h2>
+    <h2>Comptes bancaires</h2>
     @if (customerId()) {
       <span class="badge text-bg-info">Client : {{ customerName(+customerId()!) }}</span>
       <a routerLink="/accounts" class="small ms-2">voir tous les comptes</a>

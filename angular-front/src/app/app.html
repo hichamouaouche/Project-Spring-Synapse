@@ -1,99 +1,84 @@
 @if (auth.user(); as user) {
-  <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm sticky-top">
-    <div class="container">
-      <a class="navbar-brand fw-bold" routerLink="/">
-        <i class="bi bi-bank2 me-1"></i> E-Bank
+  <div class="shell" [class.menu-open]="menuOpen()">
+    <aside class="side" id="sidebar" aria-label="Navigation principale">
+      <a class="brand" routerLink="/" (click)="closeMenu()">
+        <span class="brand-mark" aria-hidden="true"><i class="bi bi-bank2"></i></span>
+        <span class="brand-name">E-Bank</span>
       </a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
-              aria-controls="mainNav" aria-expanded="false" aria-label="Menu">
-        <span class="navbar-toggler-icon"></span>
-      </button>
 
-      <div class="collapse navbar-collapse" id="mainNav">
-        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-          <li class="nav-item">
-            <a class="nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
-              <i class="bi bi-speedometer2"></i> Accueil
-            </a>
-          </li>
-          @if (auth.isClient()) {
-            <li class="nav-item">
-              <a class="nav-link" routerLink="/credits" routerLinkActive="active">
-                <i class="bi bi-cash-coin"></i> Mes demandes
-              </a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" routerLink="/notifications" routerLinkActive="active">
-                <i class="bi bi-bell"></i> Notifications
-                @if (notifications.unread() > 0) {
-                  <span class="badge rounded-pill text-bg-danger">{{ notifications.unread() }}</span>
-                }
-              </a>
-            </li>
-          }
-          @if (auth.isClient()) {
-            <li class="nav-item">
-              <a class="nav-link" routerLink="/telegram" routerLinkActive="active">
-                <i class="bi bi-telegram"></i> Mon Telegram
-              </a>
-            </li>
-          }
-          @if (auth.isAdvisor()) {
-            <li class="nav-item">
-              <a class="nav-link" routerLink="/advisor/credits" routerLinkActive="active">
-                <i class="bi bi-cash-coin"></i> Demandes de crédit
-              </a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" routerLink="/advisor/dashboard" routerLinkActive="active">
-                <i class="bi bi-bar-chart-line"></i> Tableau de bord
-              </a>
-            </li>
-            <li class="nav-item dropdown">
-              <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                <i class="bi bi-wallet2"></i> Comptes
-              </a>
-              <ul class="dropdown-menu">
-                <li><a class="dropdown-item" routerLink="/accounts"><i class="bi bi-list-ul"></i> Liste des comptes</a></li>
-                <li><a class="dropdown-item" routerLink="/accounts/new"><i class="bi bi-plus-circle"></i> Nouveau compte</a></li>
-              </ul>
-            </li>
-            <li class="nav-item dropdown">
-              <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                <i class="bi bi-people"></i> Clients
-              </a>
-              <ul class="dropdown-menu">
-                <li><a class="dropdown-item" routerLink="/customers"><i class="bi bi-list-ul"></i> Liste des clients</a></li>
-                <li><a class="dropdown-item" routerLink="/customers/new"><i class="bi bi-person-plus"></i> Nouveau client</a></li>
-              </ul>
-            </li>
-          }
-          @if (auth.isAdvisor()) {
-          <li class="nav-item">
-            <a class="nav-link" routerLink="/chat" routerLinkActive="active">
-              <i class="bi bi-robot"></i> Assistant IA
-            </a>
-          </li>
-          }
-        </ul>
+      <nav class="nav-groups" (click)="closeMenu()">
+        <a class="side-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+          <i class="bi bi-house-door"></i> Accueil
+        </a>
 
-        <div class="d-flex align-items-center gap-2">
-          <button class="btn btn-sm btn-outline-light" type="button" (click)="theme.toggle()"
-                  [title]="theme.theme() === 'dark' ? 'Mode clair' : 'Mode sombre'">
+        @if (auth.isClient()) {
+          <div class="side-group">Mes demandes</div>
+          <a class="side-link" routerLink="/credits" routerLinkActive="active"><i class="bi bi-cash-coin"></i> Crédits</a>
+          <a class="side-link" routerLink="/notifications" routerLinkActive="active">
+            <i class="bi bi-bell"></i> Notifications
+            @if (notifications.unread() > 0) { <span class="count">{{ notifications.unread() }}</span> }
+          </a>
+          <div class="side-group">Canaux</div>
+          <a class="side-link" routerLink="/telegram" routerLinkActive="active"><i class="bi bi-telegram"></i> Mon Telegram</a>
+        }
+
+        @if (auth.isAdvisor()) {
+          <div class="side-group">Crédits</div>
+          <a class="side-link" routerLink="/advisor/credits" routerLinkActive="active"><i class="bi bi-inboxes"></i> Demandes de crédit</a>
+          <a class="side-link" routerLink="/advisor/dashboard" routerLinkActive="active"><i class="bi bi-bar-chart-line"></i> Tableau de bord</a>
+          <div class="side-group">Clientèle</div>
+          <a class="side-link" routerLink="/customers" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"><i class="bi bi-people"></i> Clients</a>
+          <a class="side-link" routerLink="/customers/new" routerLinkActive="active"><i class="bi bi-person-plus"></i> Nouveau client</a>
+          <a class="side-link" routerLink="/accounts" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"><i class="bi bi-wallet2"></i> Comptes</a>
+          <a class="side-link" routerLink="/accounts/new" routerLinkActive="active"><i class="bi bi-plus-square"></i> Nouveau compte</a>
+          <div class="side-group">Assistance</div>
+          <a class="side-link" routerLink="/chat" routerLinkActive="active"><i class="bi bi-stars"></i> Assistant IA</a>
+        }
+      </nav>
+
+      <div class="side-foot">
+        <i class="bi bi-shield-lock"></i>
+        <span>Connexion sécurisée<br /><small>Authentification Keycloak</small></span>
+      </div>
+    </aside>
+
+    <div class="scrim" (click)="closeMenu()"></div>
+
+    <div class="main">
+      <header class="top">
+        <button class="btn btn-sm menu-btn" type="button" (click)="menuOpen.set(!menuOpen())"
+                aria-controls="sidebar" [attr.aria-expanded]="menuOpen()" aria-label="Ouvrir le menu">
+          <i class="bi bi-list"></i>
+        </button>
+        <span class="role-chip">
+          <i class="bi" [class.bi-briefcase]="user.role === 'CONSEILLER'" [class.bi-person]="user.role === 'CLIENT'"></i>
+          {{ user.role === 'CONSEILLER' ? 'Espace conseiller' : 'Espace client' }}
+        </span>
+
+        <div class="top-actions">
+          <button class="btn btn-sm icon-btn" type="button" (click)="theme.toggle()"
+                  [attr.aria-label]="theme.theme() === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'">
             <i class="bi" [class.bi-sun]="theme.theme() === 'dark'" [class.bi-moon-stars]="theme.theme() === 'light'"></i>
           </button>
+          @if (auth.isClient()) {
+            <a class="btn btn-sm icon-btn position-relative" routerLink="/notifications" aria-label="Notifications">
+              <i class="bi bi-bell"></i>
+              @if (notifications.unread() > 0) { <span class="dot" aria-hidden="true"></span> }
+            </a>
+          }
           <div class="dropdown">
-            <button class="btn btn-sm btn-light dropdown-toggle d-flex align-items-center gap-2" type="button"
-                    data-bs-toggle="dropdown" aria-expanded="false">
+            <button class="user-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false">
               <span class="avatar">{{ user.fullName.charAt(0) }}</span>
-              <span class="d-none d-sm-inline">{{ user.fullName }}</span>
+              <span class="d-none d-sm-block text-start lh-sm">
+                <span class="d-block fw-semibold">{{ user.fullName }}</span>
+                <small class="text-body-secondary">&#64;{{ user.username }}</small>
+              </span>
+              <i class="bi bi-chevron-down small text-body-secondary"></i>
             </button>
             <ul class="dropdown-menu dropdown-menu-end">
               <li class="px-3 py-2">
                 <div class="fw-semibold">{{ user.fullName }}</div>
-                <div class="small text-body-secondary">&#64;{{ user.username }}</div>
-                <span class="badge mt-1" [class.text-bg-danger]="user.role === 'CONSEILLER'"
-                      [class.text-bg-secondary]="user.role === 'CLIENT'">{{ user.role === 'CONSEILLER' ? 'Conseiller' : 'Client' }}</span>
+                <div class="small text-body-secondary">{{ user.role === 'CONSEILLER' ? 'Conseiller' : 'Client' }}</div>
               </li>
               <li><hr class="dropdown-divider" /></li>
               <li>
@@ -104,17 +89,15 @@
             </ul>
           </div>
         </div>
-      </div>
+      </header>
+
+      <main class="content">
+        <router-outlet />
+      </main>
+
+      <footer class="foot">E-Bank &copy; {{ year }} · Vos données restent sur nos serveurs, accessibles uniquement après authentification.</footer>
     </div>
-  </nav>
-
-  <main class="container py-4">
-    <router-outlet />
-  </main>
-
-  <footer class="text-center text-body-secondary small py-3">
-    E-Bank &copy; {{ year }} · Microservices Spring Cloud &amp; Angular
-  </footer>
+  </div>
 } @else {
   <router-outlet />
 }

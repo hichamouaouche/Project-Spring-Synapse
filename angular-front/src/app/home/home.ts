@@ -1,29 +1,36 @@
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { AccountService } from '../services/account.service';
 import { CustomerService } from '../services/customer.service';
+import { CreditService } from '../services/credit.service';
 import { Account } from '../model/account.model';
 import { Customer } from '../model/customer.model';
+import { CreditRequest, STATUS_LABEL } from '../model/credit.model';
 import { DataState, RequestStatus } from '../model/state.model';
 import { httpErrorMessage } from '../utils/http-error';
+import { statusBadge } from '../utils/credit-format';
 import { AuthService } from '../services/auth.service';
 
 type HomeData = { accounts: Account[]; customers: Customer[] };
 
 @Component({
   selector: 'app-home',
-  imports: [CurrencyPipe, RouterLink],
+  imports: [CurrencyPipe, DatePipe, RouterLink],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
 export class Home {
   protected readonly RequestStatus = RequestStatus;
+  protected readonly statusLabel = STATUS_LABEL;
+  protected readonly badge = statusBadge;
   private accountService = inject(AccountService);
   private customerService = inject(CustomerService);
+  private creditService = inject(CreditService);
   protected readonly auth = inject(AuthService);
+  protected readonly today = new Date();
 
   // forkJoin : on attend les deux réponses (comptes + clients) en parallèle
   // (réservé au conseiller : un client n'a pas accès aux comptes et clients de la banque)
@@ -40,6 +47,17 @@ export class Home {
     ),
     { initialValue: { status: RequestStatus.LOADING } as DataState<HomeData> },
   );
+
+  // Espace client : ses demandes les plus récentes (le serveur ne renvoie que les siennes)
+  protected readonly mine = toSignal(
+    (this.auth.isClient() ? this.creditService.mine() : of<CreditRequest[]>([])).pipe(
+      map((list) => [...list].sort((a, b) => b.submittedAt.localeCompare(a.submittedAt))),
+      catchError(() => of<CreditRequest[]>([])),
+    ),
+    { initialValue: [] as CreditRequest[] },
+  );
+  protected readonly recent = computed(() => this.mine().slice(0, 4));
+  protected readonly pendingCount = computed(() => this.mine().filter((c) => c.status === 'PENDING').length);
 
   protected readonly stats = computed(() => {
     const data = this.state().data;

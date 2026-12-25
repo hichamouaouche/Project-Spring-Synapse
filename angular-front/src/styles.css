@@ -1,39 +1,200 @@
-/* Bootstrap est déjà chargé via angular.json ("styles") : on n'ajoute ici que les icônes */
+/* Icônes + police auto-hébergée (aucune requête externe : une application bancaire ne charge pas de ressources tierces) */
 @import "bootstrap-icons/font/bootstrap-icons.min.css";
+@import "@fontsource/ibm-plex-sans/latin-400.css";
+@import "@fontsource/ibm-plex-sans/latin-500.css";
+@import "@fontsource/ibm-plex-sans/latin-600.css";
+@import "@fontsource/ibm-plex-sans/latin-700.css";
 
-/* Fond de page adapté au thème (data-bs-theme="light" | "dark") */
+/* =====================================================================
+   Système de design E-Bank
+   Encre pétrole pour la structure, bleu lagon pour l'action, laiton pour
+   l'attention. Les montants s'alignent (chiffres tabulaires) ; les statuts
+   se lisent par leur libellé, jamais par la couleur seule.
+   ===================================================================== */
+:root {
+  --eb-ink: #0b2a3c;
+  --eb-ink-2: #123a50;
+  --eb-ink-line: rgba(255, 255, 255, 0.1);
+  --eb-brass: #c79a3b;
+  --eb-lagoon: #0b6b85;
+  --eb-lagoon-strong: #085670;
+  --eb-radius-card: 12px;
+  --eb-radius-ctl: 8px;
+  --eb-sidebar: 264px;
+
+  --bs-font-sans-serif: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bs-body-font-size: 0.9375rem;
+  --bs-body-line-height: 1.55;
+  --bs-primary: #0b6b85;
+  --bs-primary-rgb: 11, 107, 133;
+  --bs-link-color: #0b6b85;
+  --bs-link-color-rgb: 11, 107, 133;
+  --bs-link-hover-color: #085670;
+  --bs-success: #177a52;
+  --bs-success-rgb: 23, 122, 82;
+  --bs-warning: #b7791f;
+  --bs-warning-rgb: 183, 121, 31;
+  --bs-danger: #b4332e;
+  --bs-danger-rgb: 180, 51, 46;
+  --bs-info: #2f6fb0;
+  --bs-info-rgb: 47, 111, 176;
+  --bs-border-radius: 8px;
+  --bs-border-radius-lg: 12px;
+}
+
 :root,
 [data-bs-theme="light"] {
-  --app-page-bg: #f5f7fb;
+  --app-page-bg: #f1f4f6;
+  --bs-body-bg: #f1f4f6;
+  --bs-body-color: #14222b;
+  --bs-secondary-color: #5a6b77;
+  --bs-border-color: #dfe5ea;
+  --bs-tertiary-bg: #f6f8fa;
+  --eb-card: #ffffff;
+  --eb-chip-ok-bg: #e3f3ec;   --eb-chip-ok: #115a3c;
+  --eb-chip-wait-bg: #fbefd9; --eb-chip-wait: #7a4f0c;
+  --eb-chip-no-bg: #f9e4e2;   --eb-chip-no: #8c2420;
+  --eb-chip-info-bg: #e4eef8; --eb-chip-info: #1f4f80;
+  --eb-chip-neutral-bg: #e9edf0; --eb-chip-neutral: #3d4e5a;
 }
 
 [data-bs-theme="dark"] {
-  --app-page-bg: #11151c;
+  --app-page-bg: #0c141b;
+  --bs-body-bg: #0c141b;
+  --bs-body-color: #e3eaef;
+  --bs-secondary-color: #93a5b2;
+  --bs-border-color: #22323d;
+  --bs-tertiary-bg: #131e27;
+  --bs-primary: #3ea6c4;
+  --bs-primary-rgb: 62, 166, 196;
+  --bs-link-color: #5cbad6;
+  --bs-link-color-rgb: 92, 186, 214;
+  --eb-card: #121d26;
+  --eb-chip-ok-bg: #12382a;   --eb-chip-ok: #7fdcb0;
+  --eb-chip-wait-bg: #3d2f12; --eb-chip-wait: #f0c471;
+  --eb-chip-no-bg: #40201e;   --eb-chip-no: #f2a29d;
+  --eb-chip-info-bg: #16304a; --eb-chip-info: #8fbfee;
+  --eb-chip-neutral-bg: #1f2d37; --eb-chip-neutral: #b4c3ce;
 }
 
-body {
-  background-color: var(--app-page-bg);
-}
+html { -webkit-font-smoothing: antialiased; }
+body { background-color: var(--app-page-bg); font-feature-settings: "ss01" 0; }
 
+h1, h2, h3, h4, h5, h6 { letter-spacing: -0.012em; font-weight: 600; }
+h2 { font-size: 1.6rem; }
+h5, .card-title { font-size: 1.05rem; }
+
+/* Montants et références : chiffres de même largeur, alignés en colonne */
+.num, td, .fs-1, .fs-2, .fs-3, .fs-4, .fs-5, strong { font-variant-numeric: tabular-nums; }
+.font-monospace, code { font-family: "IBM Plex Sans", ui-monospace, monospace !important; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+
+/* ---------- Cartes : un filet, pas d'ombre ---------- */
 .card {
-  border: none;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-}
-
-[data-bs-theme="dark"] .card {
+  background: var(--eb-card);
   border: 1px solid var(--bs-border-color);
+  border-radius: var(--eb-radius-card);
   box-shadow: none;
 }
+.card-body { padding: 1.25rem 1.35rem; }
+.card-title i { color: var(--bs-primary); margin-right: 0.35rem; }
 
-.font-monospace-sm {
-  font-family: var(--bs-font-monospace);
-  font-size: 0.8rem;
+/* ---------- Boutons ---------- */
+.btn { border-radius: var(--eb-radius-ctl); font-weight: 500; padding: 0.5rem 1rem; }
+.btn-sm { padding: 0.3rem 0.7rem; }
+.btn-primary {
+  --bs-btn-bg: var(--eb-lagoon); --bs-btn-border-color: var(--eb-lagoon);
+  --bs-btn-hover-bg: var(--eb-lagoon-strong); --bs-btn-hover-border-color: var(--eb-lagoon-strong);
+  --bs-btn-active-bg: var(--eb-lagoon-strong); --bs-btn-active-border-color: var(--eb-lagoon-strong);
+  --bs-btn-disabled-bg: var(--eb-lagoon); --bs-btn-disabled-border-color: var(--eb-lagoon);
+}
+[data-bs-theme="dark"] .btn-primary { --bs-btn-bg: #1b87a6; --bs-btn-border-color: #1b87a6; --bs-btn-hover-bg: #2397b8; --bs-btn-hover-border-color: #2397b8; }
+.btn-success { --bs-btn-bg: #177a52; --bs-btn-border-color: #177a52; --bs-btn-hover-bg: #126443; --bs-btn-hover-border-color: #126443; }
+.btn-outline-primary { --bs-btn-color: var(--bs-primary); --bs-btn-border-color: var(--bs-primary); --bs-btn-hover-bg: var(--bs-primary); --bs-btn-hover-border-color: var(--bs-primary); }
+.btn:focus-visible, .form-control:focus, .form-select:focus, a:focus-visible {
+  outline: 2px solid var(--bs-primary); outline-offset: 2px; box-shadow: none;
 }
 
-/* En-têtes / pieds de tableau lisibles dans les deux thèmes */
-.app-table-head > tr > * {
+/* ---------- Champs : étiquette au-dessus, jamais en placeholder seul ---------- */
+.form-label { font-weight: 500; font-size: 0.875rem; margin-bottom: 0.35rem; }
+.form-control, .form-select {
+  border-radius: var(--eb-radius-ctl); padding: 0.55rem 0.8rem;
+  background-color: var(--eb-card); border-color: #c6d0d8;
+}
+[data-bs-theme="dark"] .form-control, [data-bs-theme="dark"] .form-select { border-color: #2d4150; }
+.form-control:focus, .form-select:focus { border-color: var(--bs-primary); outline-offset: 0; }
+
+/* ---------- Tableaux : lecture de relevé ---------- */
+.table { --bs-table-bg: transparent; --bs-table-hover-bg: rgba(11, 107, 133, 0.05); margin-bottom: 0; }
+.table > :not(caption) > * > * { padding: 0.8rem 0.85rem; border-bottom-color: var(--bs-border-color); }
+.table thead th, .app-table-head > tr > * {
   --bs-table-bg: var(--bs-tertiary-bg);
+  font-size: 0.8rem; font-weight: 600; color: var(--bs-secondary-color);
+  border-bottom: 1px solid var(--bs-border-color); white-space: nowrap;
 }
+.table-responsive { border-radius: var(--eb-radius-ctl); }
+.card > .table-responsive { border-radius: 0 0 var(--eb-radius-card) var(--eb-radius-card); }
+.card .table > :not(caption) > * > *:first-child { padding-left: 1.35rem; }
+.card .table > :not(caption) > * > *:last-child { padding-right: 1.35rem; }
+.card .table tbody tr:last-child > * { border-bottom: 0; }
+
+td { white-space: nowrap; }
+td.wrap { white-space: normal; min-width: 11rem; }
+
+/* ---------- Listes (notifications) ---------- */
+.list-group { border: 1px solid var(--bs-border-color); border-radius: var(--eb-radius-card); overflow: hidden; background: var(--eb-card); --bs-list-group-bg: var(--eb-card); --bs-list-group-border-color: var(--bs-border-color); }
+.list-group-item { padding: 1rem 1.25rem; border-width: 0 0 1px; border-radius: 0 !important; }
+.list-group-item:last-child { border-bottom: 0; }
+.list-group-item.unread { box-shadow: inset 3px 0 0 var(--eb-brass); background: color-mix(in srgb, var(--eb-brass) 7%, var(--eb-card)); }
+
+/* ---------- Pastilles de statut : libellé + point, contraste AA ---------- */
+.badge { font-weight: 500; font-size: 0.78rem; padding: 0.32em 0.7em; border-radius: 999px; letter-spacing: 0; }
+.badge.text-bg-success { background: var(--eb-chip-ok-bg) !important; color: var(--eb-chip-ok) !important; }
+.badge.text-bg-warning { background: var(--eb-chip-wait-bg) !important; color: var(--eb-chip-wait) !important; }
+.badge.text-bg-danger  { background: var(--eb-chip-no-bg) !important; color: var(--eb-chip-no) !important; }
+.badge.text-bg-info    { background: var(--eb-chip-info-bg) !important; color: var(--eb-chip-info) !important; }
+.badge.text-bg-primary { background: var(--eb-chip-info-bg) !important; color: var(--eb-chip-info) !important; }
+.badge.text-bg-secondary, .badge.text-bg-light, .badge.text-bg-dark { background: var(--eb-chip-neutral-bg) !important; color: var(--eb-chip-neutral) !important; border: 0 !important; }
+.badge.text-bg-success::before, .badge.text-bg-warning::before, .badge.text-bg-danger::before {
+  content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-right: 0.4em; vertical-align: 0.08em;
+}
+
+/* ---------- Alertes ---------- */
+.alert { border-radius: var(--eb-radius-ctl); border-width: 1px; font-size: 0.9rem; }
+.alert-success { --bs-alert-bg: var(--eb-chip-ok-bg); --bs-alert-color: var(--eb-chip-ok); --bs-alert-border-color: transparent; }
+.alert-warning { --bs-alert-bg: var(--eb-chip-wait-bg); --bs-alert-color: var(--eb-chip-wait); --bs-alert-border-color: transparent; }
+.alert-danger  { --bs-alert-bg: var(--eb-chip-no-bg); --bs-alert-color: var(--eb-chip-no); --bs-alert-border-color: transparent; }
+.alert-info    { --bs-alert-bg: var(--eb-chip-info-bg); --bs-alert-color: var(--eb-chip-info); --bs-alert-border-color: transparent; }
+
+.dropdown-menu { border-radius: 10px; border-color: var(--bs-border-color); box-shadow: 0 12px 32px rgba(11, 42, 60, 0.14); padding: 0.4rem; }
+.dropdown-item { border-radius: 6px; padding: 0.45rem 0.7rem; }
+
+/* ---------- Motif de la marque : treillis d'étoiles à huit pointes (zellige), réservé aux moments forts ---------- */
+.zellige {
+  background-color: var(--eb-ink);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80' fill='none' stroke='%23ffffff' stroke-opacity='.09' stroke-width='1.2'%3E%3Crect x='22' y='22' width='36' height='36'/%3E%3Crect x='22' y='22' width='36' height='36' transform='rotate(45 40 40)'/%3E%3Ccircle cx='40' cy='40' r='6'/%3E%3Cpath d='M0 -7 7 0 0 7 -7 0ZM80 -7 87 0 80 7 73 0ZM0 73 7 80 0 87 -7 80ZM80 73 87 80 80 87 73 80Z'/%3E%3C/svg%3E");
+  background-size: 80px 80px;
+}
+
+/* Bande d'indicateurs : un seul bloc, des filets verticaux (lecture de relevé) */
+.kpis { display: flex; flex-direction: row; flex-wrap: wrap; }
+.kpi { flex: 1 1 200px; display: flex; flex-direction: column; gap: 0.15rem; padding: 1.2rem 1.5rem; border-right: 1px solid var(--bs-border-color); }
+.kpi:last-child { border-right: 0; }
+.kpi-wide { flex-grow: 2; }
+.kpi-label { color: var(--bs-secondary-color); font-size: 0.85rem; }
+.kpi-value { font-size: 1.9rem; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.kpi-note { color: var(--bs-secondary-color); font-size: 0.82rem; }
+@media (max-width: 575.98px) { .kpi { border-right: 0; border-bottom: 1px solid var(--bs-border-color); } .kpi:last-child { border-bottom: 0; } }
+
+.kpi-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 0.45rem; }
+
+/* ---------- Gabarit de page ---------- */
+.page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
+.page-head h2 { margin: 0; }
+.page-head p { margin: 0.2rem 0 0; color: var(--bs-secondary-color); max-width: 62ch; }
+
+.font-monospace-sm { font-family: "IBM Plex Sans", monospace; font-variant-numeric: tabular-nums; font-size: 0.8rem; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 /* Contenu Markdown des réponses de l'assistant : global car injecté via [innerHTML] */
 .markdown {

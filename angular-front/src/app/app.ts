@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
@@ -17,6 +17,7 @@ export class App {
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
   protected readonly notifications = inject(NotificationService);
+  protected readonly menuOpen = signal(false);
   private router = inject(Router);
 
   constructor() {
@@ -26,6 +27,10 @@ export class App {
       .subscribe(() => {
         if (this.auth.isClient()) this.notifications.refresh().subscribe({ error: () => undefined });
       });
+  }
+
+  closeMenu() {
+    this.menuOpen.set(false);
   }
 
   logout() {

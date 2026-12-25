@@ -1,95 +1,95 @@
-<div class="mb-4">
-  <h2 class="fw-bold">Bonjour, {{ auth.user()?.fullName }}</h2>
-  <p class="text-body-secondary mb-0">
-    @if (auth.isAdvisor()) { Vue d'ensemble de la banque (données via la Gateway → Eureka → microservices). }
-    @else { Bienvenue dans votre espace client E-Bank. }
-  </p>
-</div>
+<section class="welcome zellige">
+  <div>
+    <p class="welcome-date">{{ today | date: 'EEEE d MMMM y' }}</p>
+    <h2>Bonjour, {{ auth.user()?.fullName }}</h2>
+    @if (auth.isAdvisor()) {
+      <p class="welcome-sub">Voici l'état de la banque. Les demandes de crédit en attente se traitent depuis « Demandes ».</p>
+    } @else if (pendingCount() > 0) {
+      <p class="welcome-sub">Vous avez {{ pendingCount() }} demande{{ pendingCount() > 1 ? 's' : '' }} en cours d'examen par votre conseiller.</p>
+    } @else {
+      <p class="welcome-sub">Déposez une demande de crédit en quelques instants, depuis ce site ou depuis Telegram.</p>
+    }
+  </div>
+  @if (auth.isClient()) {
+    <a routerLink="/credits" class="btn btn-light welcome-cta"><i class="bi bi-plus-lg"></i> Nouvelle demande de crédit</a>
+  } @else {
+    <a routerLink="/advisor/credits" class="btn btn-light welcome-cta"><i class="bi bi-inboxes"></i> Traiter les demandes</a>
+  }
+</section>
 
 @if (auth.isClient()) {
-  <div class="row g-3">
-    <div class="col-md-4">
-      <a routerLink="/credits" class="card h-100 text-decoration-none quick-link">
-        <div class="card-body"><i class="bi bi-cash-coin fs-3 text-primary"></i>
-          <h5 class="mt-2">Mes demandes de crédit</h5><p class="text-muted mb-0">Déposer une demande et suivre son statut.</p></div>
-      </a>
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="card h-100">
+        <div class="card-body pb-2 d-flex justify-content-between align-items-center">
+          <h5 class="card-title mb-0">Dernières demandes</h5>
+          <a routerLink="/credits" class="small fw-medium text-decoration-none">Tout voir</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table align-middle">
+            <thead class="app-table-head">
+              <tr><th>Référence</th><th>Déposée le</th><th class="text-end">Montant</th><th>Statut</th></tr>
+            </thead>
+            <tbody>
+              @for (c of recent(); track c.reference) {
+                <tr>
+                  <td class="fw-medium">{{ c.reference }}</td>
+                  <td>{{ c.submittedAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td class="text-end fw-medium">{{ c.amount | currency: 'MAD' : 'code' }}</td>
+                  <td><span class="badge" [class]="badge(c.status)">{{ statusLabel[c.status] }}</span></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="4" class="text-center text-body-secondary py-4">
+                  Aucune demande pour le moment. <a routerLink="/credits">Déposer ma première demande</a>
+                </td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
-    <div class="col-md-4">
-      <a routerLink="/notifications" class="card h-100 text-decoration-none quick-link">
-        <div class="card-body"><i class="bi bi-bell fs-3 text-warning"></i>
-          <h5 class="mt-2">Notifications</h5><p class="text-muted mb-0">Consulter les décisions prises sur vos demandes.</p></div>
-      </a>
-    </div>
-    <div class="col-md-4">
-      <a routerLink="/telegram" class="card h-100 text-decoration-none quick-link">
-        <div class="card-body"><i class="bi bi-telegram fs-3 text-info"></i>
-          <h5 class="mt-2">Mon Telegram</h5><p class="text-muted mb-0">Déposer une demande depuis le chatbot Telegram.</p></div>
-      </a>
+    <div class="col-lg-4">
+      <div class="card h-100">
+        <div class="card-body">
+          <h5 class="card-title">Accès rapide</h5>
+          <a routerLink="/credits" class="shortcut"><i class="bi bi-cash-coin"></i><span><b>Demander un crédit</b><small>Montant et durée, confirmation, référence</small></span><i class="bi bi-chevron-right go"></i></a>
+          <a routerLink="/notifications" class="shortcut"><i class="bi bi-bell"></i><span><b>Notifications</b><small>Décisions prises sur vos demandes</small></span><i class="bi bi-chevron-right go"></i></a>
+          <a routerLink="/telegram" class="shortcut"><i class="bi bi-telegram"></i><span><b>Mon Telegram</b><small>Discuter avec le bot et déposer par chat</small></span><i class="bi bi-chevron-right go"></i></a>
+        </div>
+      </div>
     </div>
   </div>
 } @else {
-
-@switch (state().status) {
-  @case (RequestStatus.LOADING) {
-    <div class="text-center py-5">
-      <div class="spinner-border text-primary" role="status"></div>
-      <p class="text-muted mt-2">Chargement…</p>
-    </div>
-  }
-  @case (RequestStatus.ERROR) {
-    <div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> {{ state().errorMessage }}</div>
-  }
-  @default {
-    @if (stats(); as s) {
-      <div class="row g-3 mb-4">
-        <div class="col-sm-6 col-lg-3">
-          <div class="card h-100"><div class="card-body d-flex align-items-center gap-3">
-            <i class="bi bi-people stat-icon text-primary"></i>
-            <div><div class="text-muted small">Clients</div><div class="fs-3 fw-bold">{{ s.customers }}</div></div>
-          </div></div>
-        </div>
-        <div class="col-sm-6 col-lg-3">
-          <div class="card h-100"><div class="card-body d-flex align-items-center gap-3">
-            <i class="bi bi-wallet2 stat-icon text-success"></i>
-            <div><div class="text-muted small">Comptes</div><div class="fs-3 fw-bold">{{ s.accounts }}</div></div>
-          </div></div>
-        </div>
-        <div class="col-sm-6 col-lg-3">
-          <div class="card h-100"><div class="card-body d-flex align-items-center gap-3">
-            <i class="bi bi-cash-stack stat-icon text-warning"></i>
-            <div><div class="text-muted small">Solde total</div><div class="fs-5 fw-bold">{{ s.totalBalance | currency: 'MAD' }}</div></div>
-          </div></div>
-        </div>
-        <div class="col-sm-6 col-lg-3">
-          <div class="card h-100"><div class="card-body">
-            <div class="text-muted small mb-1">Répartition</div>
-            <div><span class="badge text-bg-primary">Courant</span> {{ s.current }}</div>
-            <div><span class="badge text-bg-success">Épargne</span> {{ s.saving }}</div>
-          </div></div>
-        </div>
+  @switch (state().status) {
+    @case (RequestStatus.LOADING) {
+      <div class="text-center py-5">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p class="text-body-secondary mt-2">Chargement…</p>
       </div>
     }
+    @case (RequestStatus.ERROR) {
+      <div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> {{ state().errorMessage }}</div>
+    }
+    @default {
+      @if (stats(); as s) {
+        <div class="kpis card mb-4">
+          <div class="kpi"><span class="kpi-label">Clients</span><span class="kpi-value">{{ s.customers }}</span></div>
+          <div class="kpi"><span class="kpi-label">Comptes</span><span class="kpi-value">{{ s.accounts }}</span>
+            <span class="kpi-note">{{ s.current }} courants · {{ s.saving }} épargne</span></div>
+          <div class="kpi kpi-wide"><span class="kpi-label">Encours total</span><span class="kpi-value">{{ s.totalBalance | currency: 'MAD' : 'code' }}</span></div>
+        </div>
+      }
+    }
   }
-}
 
-<div class="row g-3">
-  <div class="col-md-4">
-    <a routerLink="/accounts" class="card h-100 text-decoration-none quick-link">
-      <div class="card-body"><i class="bi bi-list-ul fs-3 text-primary"></i>
-        <h5 class="mt-2">Comptes</h5><p class="text-muted mb-0">Consulter et rechercher les comptes bancaires.</p></div>
-    </a>
+  <div class="card">
+    <div class="card-body">
+      <h5 class="card-title">Accès rapide</h5>
+      <div class="row g-x-4">
+        <div class="col-md-4"><a routerLink="/accounts" class="shortcut"><i class="bi bi-wallet2"></i><span><b>Comptes</b><small>Consulter et rechercher</small></span><i class="bi bi-chevron-right go"></i></a></div>
+        <div class="col-md-4"><a routerLink="/customers" class="shortcut"><i class="bi bi-people"></i><span><b>Clients</b><small>Fiches et comptes associés</small></span><i class="bi bi-chevron-right go"></i></a></div>
+        <div class="col-md-4"><a routerLink="/advisor/dashboard" class="shortcut"><i class="bi bi-bar-chart-line"></i><span><b>Tableau de bord</b><small>Indicateurs des demandes de crédit</small></span><i class="bi bi-chevron-right go"></i></a></div>
+      </div>
+    </div>
   </div>
-  <div class="col-md-4">
-    <a routerLink="/customers" class="card h-100 text-decoration-none quick-link">
-      <div class="card-body"><i class="bi bi-people fs-3 text-success"></i>
-        <h5 class="mt-2">Clients</h5><p class="text-muted mb-0">Gérer les clients et leurs comptes.</p></div>
-    </a>
-  </div>
-  <div class="col-md-4">
-    <a routerLink="/chat" class="card h-100 text-decoration-none quick-link">
-      <div class="card-body"><i class="bi bi-robot fs-3 text-info"></i>
-        <h5 class="mt-2">Assistant IA</h5><p class="text-muted mb-0">Poser des questions au bot (MCP + LLM).</p></div>
-    </a>
-  </div>
-</div>
 }
