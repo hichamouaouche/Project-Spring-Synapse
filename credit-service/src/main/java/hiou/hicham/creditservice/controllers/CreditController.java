@@ -36,6 +36,7 @@ public class CreditController {
 
     /** Abonnement temps reel : un conseiller recoit toutes les demandes, un client seulement les siennes. */
     @GetMapping(path = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @PreAuthorize("hasAnyRole('CLIENT', 'CONSEILLER')")
     public SseEmitter stream(Authentication auth) {
         return stream.subscribe(CurrentUser.from(auth));
     }
@@ -74,6 +75,7 @@ public class CreditController {
 
     /** Un client ne peut lire que ses propres demandes ; un conseiller les lit toutes. */
     @GetMapping("/{reference}")
+    @PreAuthorize("hasAnyRole('CLIENT', 'CONSEILLER')")
     public CreditRequest get(@PathVariable String reference, Authentication auth) {
         CurrentUser u = CurrentUser.from(auth);
         CreditRequest r = service.get(reference);

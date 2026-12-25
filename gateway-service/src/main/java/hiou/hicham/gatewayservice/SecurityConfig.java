@@ -37,12 +37,16 @@ public class SecurityConfig {
                         .pathMatchers("/actuator/health/**").permitAll()
                         // Les outils MCP sont reserves aux appels internes (agent IA) : jamais exposes par la Gateway
                         .pathMatchers("/*/mcp", "/*/mcp/**").denyAll()
+                        // Ouverture de compte : un inscrit sans role peut deposer son dossier, seul ADMIN le valide
+                        .pathMatchers("/CUSTOMER-SERVICE/onboarding/admin/**").hasRole("ADMIN")
+                        .pathMatchers("/CUSTOMER-SERVICE/onboarding/**").authenticated()
                         // Chat Telegram integre a l'espace client (le bot re-valide le JWT et le role CLIENT)
                         .pathMatchers("/EBANK-BOT/web-chat/**").hasRole("CLIENT")
                         // Clients, comptes et assistant IA (qui dispose des outils clients/comptes) : reserves aux conseillers
                         .pathMatchers("/CUSTOMER-SERVICE/**", "/EBANK-SERVICE/**", "/EBANK-BOT/**").hasRole("CONSEILLER")
-                        // Le reste (credits, notifications, audit) : authentifie, droits fins dans chaque service
-                        .anyExchange().authenticated())
+                        // Credits, notifications, audit : reserves aux roles metier (l'inscription etant libre, "authentifie" ne suffit pas)
+                        .pathMatchers("/CREDIT-SERVICE/**", "/NOTIFICATION-SERVICE/**", "/AUDIT-SERVICE/**").hasAnyRole("CLIENT", "CONSEILLER")
+                        .anyExchange().denyAll())
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(jwtConverter())))
                 .build();
     }
