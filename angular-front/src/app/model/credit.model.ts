@@ -54,6 +54,7 @@ export const STATUS_LABEL: Record<CreditStatus, string> = {
 export interface TelegramLinkCode {
   code: string;
   expiresAt: string;
+  deepLink?: string;
 }
 
 export interface TelegramLinkStatus {

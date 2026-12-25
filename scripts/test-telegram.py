@@ -91,7 +91,10 @@ r = mcp.call("telegram_submit_credit_request", telegramId=T1, amount=50000, dura
 check("compte non associe : depot refuse", r["ok"] is False)
 check("code invalide refuse", mcp.call("telegram_link_account", telegramId=T1, code="ZZZZZZZZ")["ok"] is False)
 before = len(my_credits(C1))
-code = json.loads(http("POST", GW + "/CREDIT-SERVICE/telegram/link-code", C1, {})[1])["code"]
+link = json.loads(http("POST", GW + "/CREDIT-SERVICE/telegram/link-code", C1, {})[1])
+code = link["code"]
+check("lien profond Telegram (QR code) : https://t.me/<bot>?start=<code>",
+      (link.get("deepLink") or "").startswith("https://t.me/") and link["deepLink"].endswith("?start=" + code))
 check("un conseiller ne genere pas de code -> 403", http("POST", GW + "/CREDIT-SERVICE/telegram/link-code", ADV, {})[0] == 403)
 check("association avec le bon code", mcp.call("telegram_link_account", telegramId=T1, code=code)["ok"] is True)
 check("code a usage unique : reutilisation refusee", mcp.call("telegram_link_account", telegramId=T2, code=code)["ok"] is False)

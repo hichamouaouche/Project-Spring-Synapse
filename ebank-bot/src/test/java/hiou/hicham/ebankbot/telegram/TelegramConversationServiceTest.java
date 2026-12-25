@@ -154,4 +154,11 @@ class TelegramConversationServiceTest {
         assertTrue(say("/lier WRONG").contains("impossible"));
         assertTrue(say("/lier GOOD2345").contains("associe"));
     }
+
+    @Test
+    void deepLinkStartPayloadLinksTheAccount() {
+        assertTrue(say("/start GOOD2345").contains("associe"));
+        assertTrue(say("/start WRONG").contains("impossible"));
+        assertTrue(say("/start").contains("Bienvenue"));
+    }
 }

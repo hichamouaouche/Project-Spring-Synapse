@@ -39,16 +39,26 @@
         <h5 class="card-title"><i class="bi bi-key text-primary"></i> Associer mon compte</h5>
         <ol class="small">
           <li>Cliquez sur « Générer un code ».</li>
-          <li>Ouvrez la conversation avec le bot E-Bank sur Telegram.</li>
-          <li>Envoyez la commande affichée ci-dessous.</li>
+          <li>Scannez le QR code avec l'appareil photo de votre téléphone : Telegram s'ouvre sur le bot.</li>
+          <li>Appuyez sur <strong>Démarrer</strong> : le compte est associé automatiquement.</li>
         </ol>
         <button class="btn btn-primary" (click)="generate()" [disabled]="loading()">
           @if (loading()) { <span class="spinner-border spinner-border-sm"></span> }
           Générer un code
         </button>
         @if (code(); as c) {
+          <div class="text-center mt-3">
+            @if (qr(); as img) {
+              <img [src]="img" width="220" height="220" alt="QR code d'association Telegram" class="border rounded p-1 bg-white" />
+              <div class="mt-2">
+                <a class="btn btn-sm btn-outline-primary" [href]="c.deepLink" target="_blank" rel="noopener">
+                  <i class="bi bi-telegram"></i> Ouvrir Telegram sur cet appareil
+                </a>
+              </div>
+            }
+          </div>
           <div class="alert alert-info mt-3 mb-0">
-            Envoyez au bot : <strong class="font-monospace fs-5">/lier {{ c.code }}</strong>
+            Sans QR code, envoyez au bot : <strong class="font-monospace">/lier {{ c.code }}</strong>
             <div class="small mt-1">Code à usage unique, valable jusqu'à {{ c.expiresAt | date: 'HH:mm' }}.</div>
           </div>
         }

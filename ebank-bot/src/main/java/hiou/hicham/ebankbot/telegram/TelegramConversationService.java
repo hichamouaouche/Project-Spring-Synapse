@@ -66,6 +66,8 @@ public class TelegramConversationService {
         String text = rawText == null ? "" : rawText.trim();
         String lower = text.toLowerCase(Locale.ROOT);
 
+        // lien profond (QR code) : Telegram envoie "/start CODE" quand l'utilisateur ouvre t.me/<bot>?start=CODE
+        if (lower.startsWith("/start ")) return link(telegramId, "/lier " + text.substring(7).trim());
         if (lower.equals("/start") || lower.equals("/aide") || lower.equals("/help")) return help();
         if (lower.equals("/annuler")) return cancel(telegramId);
         if (lower.startsWith("/lier")) return link(telegramId, text);

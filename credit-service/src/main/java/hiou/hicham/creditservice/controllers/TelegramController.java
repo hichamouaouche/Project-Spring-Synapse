@@ -3,6 +3,7 @@ package hiou.hicham.creditservice.controllers;
 import hiou.hicham.creditservice.entities.TelegramLinkCode;
 import hiou.hicham.creditservice.security.CurrentUser;
 import hiou.hicham.creditservice.service.TelegramService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -15,20 +16,24 @@ import java.time.Instant;
 @PreAuthorize("hasRole('CLIENT')")
 public class TelegramController {
 
-    public record LinkCodeDto(String code, Instant expiresAt) { }
+    public record LinkCodeDto(String code, Instant expiresAt, String deepLink) { }
     public record LinkStatusDto(boolean linked, Instant linkedAt) { }
 
     private final TelegramService service;
+    private final String botUsername;
 
-    public TelegramController(TelegramService service) {
+    public TelegramController(TelegramService service, @Value("${telegram.bot-username:}") String botUsername) {
         this.service = service;
+        this.botUsername = botUsername;
     }
 
     @PostMapping("/link-code")
     public LinkCodeDto createCode(Authentication auth) {
         CurrentUser u = CurrentUser.from(auth);
         TelegramLinkCode c = service.createLinkCode(u.id(), u.name());
-        return new LinkCodeDto(c.getCode(), c.getExpiresAt());
+        // lien profond : ouvre le bot dans Telegram et envoie "/start CODE" (association sans saisie)
+        String deepLink = botUsername.isBlank() ? null : "https://t.me/" + botUsername + "?start=" + c.getCode();
+        return new LinkCodeDto(c.getCode(), c.getExpiresAt(), deepLink);
     }
 
     @GetMapping("/link")

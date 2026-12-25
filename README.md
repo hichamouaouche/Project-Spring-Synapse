@@ -201,7 +201,9 @@ La conversation (confirmation explicite, annulation, expiration, interruption) e
 ### Fonctionnement
 
 1. **Association** : le client connecté à Angular ouvre **Mon Telegram** et génère un code à usage unique (8 caractères, valable 10 minutes).
-   Dans Telegram, il envoie `/lier CODE` au bot. `credit-service` associe l'identifiant Telegram à l'identité Keycloak (`sub`) de ce client.
+   La page affiche un **QR code** (lien profond `https://t.me/<bot>?start=CODE`) : le client le scanne avec l'appareil photo de son téléphone, Telegram s'ouvre sur le bot, un appui sur **Démarrer** envoie `/start CODE`.
+   Sans QR code, il envoie `/lier CODE` au bot. Dans les deux cas, `credit-service` associe l'identifiant Telegram à l'identité Keycloak (`sub`) de ce client et la page Angular passe à « Associé » (interrogation toutes les 3 s).
+   Le nom du bot utilisé pour le lien se règle par `telegram.bot-username` (variable d'environnement `TELEGRAM_BOT_USERNAME`).
 2. **Dépôt** : `/credit` → le bot demande le montant, puis la durée, affiche un **récapitulatif** et attend **OUI** (explicite).
    `NON`, `/annuler`, un message ambigu, un délai de 10 minutes ou un redémarrage du bot : **aucune demande n'est créée**.
 3. **Appel MCP** : après le OUI, le bot appelle l'outil `telegram_submit_credit_request` de `credit-service` (jeton Keycloak du compte de service `ebank-bot`)
@@ -230,7 +232,7 @@ Le dépôt Telegram ne nécessite **aucune clé LLM** (la clé `spring.ai.openai
 ### Scénario de démonstration à deux canaux
 
 1. `client1` (Angular) : **Mes demandes** → déposer 50 000 MAD / 24 mois, noter la référence.
-2. `client1` (Angular) : **Mon Telegram** → générer un code. Telegram : `/lier CODE`, puis `/credit`, `50000`, `36`, `OUI`.
+2. `client1` (Angular) : **Mon Telegram** → générer un code, scanner le QR code (ou Telegram : `/lier CODE`), puis `/credit`, `50000`, `36`, `OUI`.
 3. `conseiller1` : **Demandes de crédit** : les deux demandes de `client1` sont listées, avec les canaux Angular et Telegram. Traiter celle de Telegram.
 4. Tableau de bord mis à jour ; côté client, le statut et la notification apparaissent. `client2` ne voit rien de tout cela (403).
 5. Arrêter `notification-service`, traiter une demande, le redémarrer : la notification arrive. `./scripts/replay-event.sh <référence>` : pas de doublon.
