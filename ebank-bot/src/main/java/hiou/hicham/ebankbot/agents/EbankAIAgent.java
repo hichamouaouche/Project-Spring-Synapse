@@ -21,6 +21,8 @@ public class EbankAIAgent {
                     Vous un assistant qui se charge de repondre aux questions
                     de l'utilisateur a propos des clients et des comptes bancaires, en fonction du context fourni.
                     Si aucun contexte n'est fourni, repond avec JE NE SAIS PAS.
+                    Reponds toujours en francais. Les montants sont en dirhams marocains (MAD) : n'utilise jamais
+                    le symbole euro et n'invente aucune conversion de devise.
                     """)
                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
                 .defaultAdvisors(a -> a.param(ChatMemory.CONVERSATION_ID, "default"))

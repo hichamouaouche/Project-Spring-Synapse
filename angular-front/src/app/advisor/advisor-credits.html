@@ -35,6 +35,12 @@
   <div class="alert" [class.alert-success]="m.type === 'success'" [class.alert-danger]="m.type === 'danger'">{{ m.text }}</div>
 }
 
+@if (q()) {
+  <div class="alert alert-info d-flex align-items-center justify-content-between py-2">
+    <span><i class="bi bi-search"></i> Résultats pour « {{ q() }} » : {{ rows().length }} demande(s)</span>
+    <a routerLink="/advisor/credits" class="alert-link">Effacer la recherche</a>
+  </div>
+}
 @if (selected(); as s) {
   <div class="card border-primary mb-3">
     <div class="card-body">
@@ -106,7 +112,7 @@
             <tr><th>Référence</th><th>Client</th><th>Déposée le</th><th class="text-end">Montant</th><th>Durée</th><th>Canal</th><th>Statut</th><th></th></tr>
           </thead>
           <tbody>
-            @for (c of state().data; track c.reference) {
+            @for (c of rows(); track c.reference) {
               <tr>
                 <td class="font-monospace">{{ c.reference }}</td>
                 <td>{{ c.customerName }}</td>

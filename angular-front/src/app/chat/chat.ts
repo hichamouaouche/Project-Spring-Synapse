@@ -23,6 +23,7 @@ const WELCOME = 'Bonjour ! Je suis l’assistant E-Bank. Posez-moi une question 
 export class Chat {
   private chatService = inject(ChatService);
   protected readonly auth = inject(AuthService);
+  private lastQuery = '';
   private messagesBox = viewChild<ElementRef<HTMLDivElement>>('messagesBox');
 
   protected readonly suggestions = [
@@ -40,6 +41,7 @@ export class Chat {
   send(text = this.question()) {
     const query = text.trim();
     if (!query || this.loading()) return;
+    this.lastQuery = query;
     this.messages.update((m) => [...m, { role: 'user', text: query, time: new Date() }]);
     this.question.set('');
     this.loading.set(true);
@@ -50,6 +52,13 @@ export class Chat {
       next: (answer) => this.addBotMessage(answer || '(réponse vide)'),
       error: (err) => this.addBotMessage(httpErrorMessage(err), true),
     });
+  }
+
+  /** Renvoie la derniere question apres un echec (coupure reseau, modele indisponible). */
+  retry() {
+    // retire la reponse d'erreur et la question, puis renvoie cette derniere
+    this.messages.update((m) => m.slice(0, -2));
+    this.send(this.lastQuery);
   }
 
   clear() {

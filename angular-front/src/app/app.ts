@@ -29,6 +29,14 @@ export class App {
       });
   }
 
+  /** Recherche rapide : ouvre la liste des demandes filtrée (conseiller : toutes ; client : les siennes). */
+  search(event: Event, term: string) {
+    event.preventDefault();
+    const q = term.trim();
+    this.router.navigate([this.auth.isAdvisor() ? '/advisor/credits' : '/credits'], { queryParams: { q: q || null } });
+    this.closeMenu();
+  }
+
   closeMenu() {
     this.menuOpen.set(false);
   }

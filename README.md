@@ -256,8 +256,11 @@ Les événements rejoués ne sont pas dupliqués (contrainte d'unicité sur `eve
 
 ### Design
 
-Interface réalisée sans ressource externe : barre latérale par rôle, polices IBM Plex Sans auto-hébergées (chiffres tabulaires pour les montants),
-statuts lisibles par leur libellé (jamais par la seule couleur), montants au format français (`50 000,00 MAD`), mode sombre, menu repliable sur mobile.
+Interface réalisée sans ressource externe : barre latérale claire par rôle, recherche rapide en haut (référence ou client), polices IBM Plex Sans
+auto-hébergées (chiffres tabulaires pour les montants), statuts lisibles par leur libellé (jamais par la seule couleur), montants au format français
+(`50 000,00 MAD`), mode sombre, menu repliable sur mobile.
+Le tableau de bord du conseiller suit une maquette de tableau de bord bancaire : indicateurs avec icônes, courbe des demandes déposées par jour,
+anneau de répartition (acceptées, en attente, refusées), dernières demandes et panneau « À traiter » ; le filtre de période alimente tous les éléments.
 La page de connexion est un thème Keycloak personnalisé (`infra/keycloak/themes/ebank`, monté par `docker-compose.yml`, activé par le realm) :
 panneau de marque, formulaire en français, message d'erreur explicite. Il s'applique après `docker compose up -d keycloak`.
 

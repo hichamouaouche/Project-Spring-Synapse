@@ -12,24 +12,25 @@
    se lisent par leur libellé, jamais par la couleur seule.
    ===================================================================== */
 :root {
-  --eb-ink: #0b2a3c;
-  --eb-ink-2: #123a50;
-  --eb-ink-line: rgba(255, 255, 255, 0.1);
-  --eb-brass: #c79a3b;
-  --eb-lagoon: #0b6b85;
-  --eb-lagoon-strong: #085670;
-  --eb-radius-card: 12px;
-  --eb-radius-ctl: 8px;
+  --eb-ink: #0f2742;
+  --eb-ink-2: #173458;
+  --eb-accent: #29b6f6;          /* repères graphiques : courbes, icônes, indicateur actif */
+  --eb-action: #077cbc;          /* boutons et liens : contraste AA avec du texte blanc */
+  --eb-action-strong: #06689c;
+  --eb-tint: #e7f6fe;
+  --eb-radius-card: 16px;
+  --eb-radius-ctl: 10px;
   --eb-sidebar: 264px;
+  --eb-shadow: 0 1px 2px rgba(24, 34, 53, 0.04), 0 10px 28px rgba(24, 34, 53, 0.05);
 
   --bs-font-sans-serif: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --bs-body-font-size: 0.9375rem;
   --bs-body-line-height: 1.55;
-  --bs-primary: #0b6b85;
-  --bs-primary-rgb: 11, 107, 133;
-  --bs-link-color: #0b6b85;
-  --bs-link-color-rgb: 11, 107, 133;
-  --bs-link-hover-color: #085670;
+  --bs-primary: #077cbc;
+  --bs-primary-rgb: 7, 124, 188;
+  --bs-link-color: #077cbc;
+  --bs-link-color-rgb: 7, 124, 188;
+  --bs-link-hover-color: #06689c;
   --bs-success: #177a52;
   --bs-success-rgb: 23, 122, 82;
   --bs-warning: #b7791f;
@@ -38,43 +39,45 @@
   --bs-danger-rgb: 180, 51, 46;
   --bs-info: #2f6fb0;
   --bs-info-rgb: 47, 111, 176;
-  --bs-border-radius: 8px;
-  --bs-border-radius-lg: 12px;
+  --bs-border-radius: 10px;
+  --bs-border-radius-lg: 16px;
 }
 
 :root,
 [data-bs-theme="light"] {
-  --app-page-bg: #f1f4f6;
-  --bs-body-bg: #f1f4f6;
-  --bs-body-color: #14222b;
-  --bs-secondary-color: #5a6b77;
-  --bs-border-color: #dfe5ea;
-  --bs-tertiary-bg: #f6f8fa;
+  --app-page-bg: #f3f6fa;
+  --bs-body-bg: #f3f6fa;
+  --bs-body-color: #182235;
+  --bs-secondary-color: #667487;
+  --bs-border-color: #e8edf3;
+  --bs-tertiary-bg: #f5f8fb;
   --eb-card: #ffffff;
-  --eb-chip-ok-bg: #e3f3ec;   --eb-chip-ok: #115a3c;
-  --eb-chip-wait-bg: #fbefd9; --eb-chip-wait: #7a4f0c;
-  --eb-chip-no-bg: #f9e4e2;   --eb-chip-no: #8c2420;
-  --eb-chip-info-bg: #e4eef8; --eb-chip-info: #1f4f80;
-  --eb-chip-neutral-bg: #e9edf0; --eb-chip-neutral: #3d4e5a;
+  --eb-chip-ok-bg: #e3f6ec;   --eb-chip-ok: #137a4b;
+  --eb-chip-wait-bg: #fff1dc; --eb-chip-wait: #8a5a0a;
+  --eb-chip-no-bg: #fde6e4;   --eb-chip-no: #a22b26;
+  --eb-chip-info-bg: #e7f6fe; --eb-chip-info: #0a6aa3;
+  --eb-chip-neutral-bg: #edf1f6; --eb-chip-neutral: #44546a;
 }
 
 [data-bs-theme="dark"] {
-  --app-page-bg: #0c141b;
-  --bs-body-bg: #0c141b;
-  --bs-body-color: #e3eaef;
-  --bs-secondary-color: #93a5b2;
-  --bs-border-color: #22323d;
-  --bs-tertiary-bg: #131e27;
-  --bs-primary: #3ea6c4;
-  --bs-primary-rgb: 62, 166, 196;
-  --bs-link-color: #5cbad6;
-  --bs-link-color-rgb: 92, 186, 214;
-  --eb-card: #121d26;
+  --app-page-bg: #0d1520;
+  --bs-body-bg: #0d1520;
+  --bs-body-color: #e6edf5;
+  --bs-secondary-color: #93a4b8;
+  --bs-border-color: #223246;
+  --bs-tertiary-bg: #131f2e;
+  --bs-primary: #4cc3fa;
+  --bs-primary-rgb: 76, 195, 250;
+  --bs-link-color: #6fd0fb;
+  --bs-link-color-rgb: 111, 208, 251;
+  --eb-tint: #12304a;
+  --eb-card: #121e2c;
+  --eb-shadow: none;
   --eb-chip-ok-bg: #12382a;   --eb-chip-ok: #7fdcb0;
   --eb-chip-wait-bg: #3d2f12; --eb-chip-wait: #f0c471;
   --eb-chip-no-bg: #40201e;   --eb-chip-no: #f2a29d;
-  --eb-chip-info-bg: #16304a; --eb-chip-info: #8fbfee;
-  --eb-chip-neutral-bg: #1f2d37; --eb-chip-neutral: #b4c3ce;
+  --eb-chip-info-bg: #14324d; --eb-chip-info: #8fd3fb;
+  --eb-chip-neutral-bg: #1f2d3d; --eb-chip-neutral: #b4c3d4;
 }
 
 html { -webkit-font-smoothing: antialiased; }
@@ -93,7 +96,7 @@ h5, .card-title { font-size: 1.05rem; }
   background: var(--eb-card);
   border: 1px solid var(--bs-border-color);
   border-radius: var(--eb-radius-card);
-  box-shadow: none;
+  box-shadow: var(--eb-shadow);
 }
 .card-body { padding: 1.25rem 1.35rem; }
 .card-title i { color: var(--bs-primary); margin-right: 0.35rem; }
@@ -102,12 +105,12 @@ h5, .card-title { font-size: 1.05rem; }
 .btn { border-radius: var(--eb-radius-ctl); font-weight: 500; padding: 0.5rem 1rem; }
 .btn-sm { padding: 0.3rem 0.7rem; }
 .btn-primary {
-  --bs-btn-bg: var(--eb-lagoon); --bs-btn-border-color: var(--eb-lagoon);
-  --bs-btn-hover-bg: var(--eb-lagoon-strong); --bs-btn-hover-border-color: var(--eb-lagoon-strong);
-  --bs-btn-active-bg: var(--eb-lagoon-strong); --bs-btn-active-border-color: var(--eb-lagoon-strong);
-  --bs-btn-disabled-bg: var(--eb-lagoon); --bs-btn-disabled-border-color: var(--eb-lagoon);
+  --bs-btn-bg: var(--eb-action); --bs-btn-border-color: var(--eb-action);
+  --bs-btn-hover-bg: var(--eb-action-strong); --bs-btn-hover-border-color: var(--eb-action-strong);
+  --bs-btn-active-bg: var(--eb-action-strong); --bs-btn-active-border-color: var(--eb-action-strong);
+  --bs-btn-disabled-bg: var(--eb-action); --bs-btn-disabled-border-color: var(--eb-action);
 }
-[data-bs-theme="dark"] .btn-primary { --bs-btn-bg: #1b87a6; --bs-btn-border-color: #1b87a6; --bs-btn-hover-bg: #2397b8; --bs-btn-hover-border-color: #2397b8; }
+[data-bs-theme="dark"] .btn-primary { --bs-btn-bg: #1f93d4; --bs-btn-border-color: #1f93d4; --bs-btn-hover-bg: #2aa2e6; --bs-btn-hover-border-color: #2aa2e6; }
 .btn-success { --bs-btn-bg: #177a52; --bs-btn-border-color: #177a52; --bs-btn-hover-bg: #126443; --bs-btn-hover-border-color: #126443; }
 .btn-outline-primary { --bs-btn-color: var(--bs-primary); --bs-btn-border-color: var(--bs-primary); --bs-btn-hover-bg: var(--bs-primary); --bs-btn-hover-border-color: var(--bs-primary); }
 .btn:focus-visible, .form-control:focus, .form-select:focus, a:focus-visible {
@@ -124,11 +127,11 @@ h5, .card-title { font-size: 1.05rem; }
 .form-control:focus, .form-select:focus { border-color: var(--bs-primary); outline-offset: 0; }
 
 /* ---------- Tableaux : lecture de relevé ---------- */
-.table { --bs-table-bg: transparent; --bs-table-hover-bg: rgba(11, 107, 133, 0.05); margin-bottom: 0; }
+.table { --bs-table-bg: transparent; --bs-table-hover-bg: rgba(41, 182, 246, 0.06); margin-bottom: 0; }
 .table > :not(caption) > * > * { padding: 0.8rem 0.85rem; border-bottom-color: var(--bs-border-color); }
 .table thead th, .app-table-head > tr > * {
-  --bs-table-bg: var(--bs-tertiary-bg);
-  font-size: 0.8rem; font-weight: 600; color: var(--bs-secondary-color);
+  --bs-table-bg: transparent;
+  font-size: 0.85rem; font-weight: 600; color: var(--bs-body-color);
   border-bottom: 1px solid var(--bs-border-color); white-space: nowrap;
 }
 .table-responsive { border-radius: var(--eb-radius-ctl); }
@@ -144,7 +147,7 @@ td.wrap { white-space: normal; min-width: 11rem; }
 .list-group { border: 1px solid var(--bs-border-color); border-radius: var(--eb-radius-card); overflow: hidden; background: var(--eb-card); --bs-list-group-bg: var(--eb-card); --bs-list-group-border-color: var(--bs-border-color); }
 .list-group-item { padding: 1rem 1.25rem; border-width: 0 0 1px; border-radius: 0 !important; }
 .list-group-item:last-child { border-bottom: 0; }
-.list-group-item.unread { box-shadow: inset 3px 0 0 var(--eb-brass); background: color-mix(in srgb, var(--eb-brass) 7%, var(--eb-card)); }
+.list-group-item.unread { box-shadow: inset 3px 0 0 var(--eb-accent); background: color-mix(in srgb, var(--eb-accent) 7%, var(--eb-card)); }
 
 /* ---------- Pastilles de statut : libellé + point, contraste AA ---------- */
 .badge { font-weight: 500; font-size: 0.78rem; padding: 0.32em 0.7em; border-radius: 999px; letter-spacing: 0; }
@@ -165,7 +168,7 @@ td.wrap { white-space: normal; min-width: 11rem; }
 .alert-danger  { --bs-alert-bg: var(--eb-chip-no-bg); --bs-alert-color: var(--eb-chip-no); --bs-alert-border-color: transparent; }
 .alert-info    { --bs-alert-bg: var(--eb-chip-info-bg); --bs-alert-color: var(--eb-chip-info); --bs-alert-border-color: transparent; }
 
-.dropdown-menu { border-radius: 10px; border-color: var(--bs-border-color); box-shadow: 0 12px 32px rgba(11, 42, 60, 0.14); padding: 0.4rem; }
+.dropdown-menu { border-radius: 12px; border-color: var(--bs-border-color); box-shadow: 0 12px 32px rgba(11, 42, 60, 0.14); padding: 0.4rem; }
 .dropdown-item { border-radius: 6px; padding: 0.45rem 0.7rem; }
 
 /* ---------- Motif de la marque : treillis d'étoiles à huit pointes (zellige), réservé aux moments forts ---------- */

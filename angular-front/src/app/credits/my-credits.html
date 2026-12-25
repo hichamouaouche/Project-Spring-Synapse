@@ -3,6 +3,12 @@
   <p class="text-body-secondary mb-0">Déposez une demande ; votre conseiller la traitera et vous serez notifié de sa décision.</p>
 </div></div>
 
+@if (q()) {
+  <div class="alert alert-info d-flex align-items-center justify-content-between py-2">
+    <span><i class="bi bi-search"></i> Résultats pour « {{ q() }} » : {{ rows().length }} demande(s)</span>
+    <a routerLink="/credits" class="alert-link">Effacer la recherche</a>
+  </div>
+}
 <div class="row g-4">
   <div class="col-xl-4">
     <div class="card">
@@ -77,7 +83,7 @@
                 <tr><th>Référence</th><th>Déposée le</th><th class="text-end">Montant</th><th>Canal</th><th>Statut</th></tr>
               </thead>
               <tbody>
-                @for (c of state().data; track c.reference) {
+                @for (c of rows(); track c.reference) {
                   <tr>
                     <td class="font-monospace">{{ c.reference }}</td>
                     <td>{{ c.submittedAt | date: 'dd/MM/yyyy HH:mm' }}</td>

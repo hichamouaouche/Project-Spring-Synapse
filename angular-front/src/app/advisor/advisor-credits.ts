@@ -1,6 +1,7 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { CreditService } from '../services/credit.service';
 import { AuditEntry, CreditRequest, CreditStatus, STATUS_LABEL } from '../model/credit.model';
 import { DataState, RequestStatus } from '../model/state.model';
@@ -9,7 +10,7 @@ import { statusBadge } from '../utils/credit-format';
 
 @Component({
   selector: 'app-advisor-credits',
-  imports: [FormsModule, CurrencyPipe, DatePipe],
+  imports: [FormsModule, CurrencyPipe, DatePipe, RouterLink],
   templateUrl: './advisor-credits.html',
 })
 export class AdvisorCredits {
@@ -19,6 +20,15 @@ export class AdvisorCredits {
   private creditService = inject(CreditService);
 
   protected readonly state = signal<DataState<CreditRequest[]>>({ status: RequestStatus.LOADING });
+
+  /** Recherche rapide de la barre du haut (paramètre d'URL ?q=) : référence, et client pour le conseiller. */
+  readonly q = input<string>('');
+  protected readonly rows = computed(() => {
+    const term = (this.q() ?? '').trim().toLowerCase();
+    const list = this.state().data ?? [];
+    if (!term) return list;
+    return list.filter((c) => c.reference.toLowerCase().includes(term) || c.customerName.toLowerCase().includes(term));
+  });
   protected status: CreditStatus | '' = '';
   protected from = '';
   protected to = '';
