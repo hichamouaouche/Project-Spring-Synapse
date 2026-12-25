@@ -1,0 +1,86 @@
+# Application complète en conteneurs, en complément de docker-compose.yml (infrastructure).
+# Les services utilisent le réseau de l'hôte (Linux) : mêmes adresses localhost qu'en lancement local.
+# 1) mvn -DskipTests package dans chaque service   2) docker compose -f docker-compose.yml -f docker-compose.apps.yml up -d --build
+x-java: &java
+  network_mode: host
+  restart: unless-stopped
+  environment:
+    JAVA_TOOL_OPTIONS: "-Xms64m -Xmx220m -XX:+UseSerialGC"
+
+services:
+  discovery-service:
+    <<: *java
+    image: ebank-discovery-service
+    build:
+      context: .
+      dockerfile: docker/service.Dockerfile
+      args:
+        SERVICE: discovery-service
+  customer-service:
+    <<: *java
+    image: ebank-customer-service
+    build:
+      context: .
+      dockerfile: docker/service.Dockerfile
+      args:
+        SERVICE: customer-service
+  ebank-service:
+    <<: *java
+    image: ebank-ebank-service
+    build:
+      context: .
+      dockerfile: docker/service.Dockerfile
+      args:
+        SERVICE: ebank-service
+  credit-service:
+    <<: *java
+    image: ebank-credit-service
+    build:
+      context: .
+      dockerfile: docker/service.Dockerfile
+      args:
+        SERVICE: credit-service
+  notification-service:
+    <<: *java
+    image: ebank-notification-service
+    build:
+      context: .
+      dockerfile: docker/service.Dockerfile
+      args:
+        SERVICE: notification-service
+  audit-service:
+    <<: *java
+    image: ebank-audit-service
+    build:
+      context: .
+      dockerfile: docker/service.Dockerfile
+      args:
+        SERVICE: audit-service
+  gateway-service:
+    <<: *java
+    image: ebank-gateway-service
+    build:
+      context: .
+      dockerfile: docker/service.Dockerfile
+      args:
+        SERVICE: gateway-service
+  ebank-bot:
+    <<: *java
+    image: ebank-ebank-bot
+    build:
+      context: .
+      dockerfile: docker/service.Dockerfile
+      args:
+        SERVICE: ebank-bot
+    profiles: ["bot"]
+    working_dir: /app
+    volumes:
+      # clés locales montées à l'exécution, jamais copiées dans l'image
+      - ./ebank-bot/src/main/resources/application-local.properties:/app/application-local.properties:ro
+  front:
+    image: ebank-front
+    network_mode: host
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: docker/front.Dockerfile

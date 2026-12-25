@@ -1,0 +1,10 @@
+# Contexte minimal : seuls les jars et les sources du front sont envoyés à Docker
+*
+!docker
+!*/target/*.jar
+!angular-front
+angular-front/node_modules
+angular-front/dist
+angular-front/.angular
+**/application-local.properties
+**/*.original
