@@ -233,7 +233,7 @@
 <details class="eb-demo">
   <summary>Comptes de démonstration</summary>
   <p>Données fictives, serveur local. Mot de passe : l'identifiant suivi de 123.</p>
-  <ul><li><b>client1</b> · <b>client2</b> : espace client</li><li><b>conseiller1</b> : espace conseiller</li></ul>
+  <ul><li><b>hicham</b>, <b>yassmine</b>, <b>aziz</b>, <b>hajar</b>, <b>youssef</b> : espace client</li><li><b>conseiller1</b> : espace conseiller</li></ul>
 </details>
 </div>
 </div>

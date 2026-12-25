@@ -140,8 +140,11 @@ docker exec ebank-kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-ser
 
 | Utilisateur | Mot de passe | Rôle |
 |---|---|---|
-| `client1` | `client1123` | CLIENT (Amine Benali) |
-| `client2` | `client2123` | CLIENT (Salma Idrissi) |
+| `hicham` | `hicham123` | CLIENT (Hicham Ouaouche) |
+| `yassmine` | `yassmine123` | CLIENT (Yassmine Ouaouche) |
+| `aziz` | `aziz123` | CLIENT (Aziz Ouaouche) |
+| `hajar` | `hajar123` | CLIENT (Hajar Rammache) |
+| `youssef` | `youssef123` | CLIENT (Youssef Gouttai) |
 | `conseiller1` | `conseiller1123` | CONSEILLER (Karim Alaoui) |
 
 Console d'administration Keycloak : http://localhost:8180 (`admin` / `admin`). Le realm est importé automatiquement depuis
@@ -186,11 +189,11 @@ La conversation (confirmation explicite, annulation, expiration, interruption) e
 
 **Manuel (démonstration)** :
 
-1. Connectez-vous en `client1`, onglet **Mes demandes** : renseignez montant et durée, vérifiez le récapitulatif, **Confirmer**. Notez la référence.
+1. Connectez-vous en `hicham`, onglet **Mes demandes** : renseignez montant et durée, vérifiez le récapitulatif, **Confirmer**. Notez la référence.
 2. Connectez-vous en `conseiller1` : la demande apparaît dans **Demandes de crédit**. Cliquez sur **Traiter**, acceptez ou refusez (motif obligatoire pour un refus).
 3. **Tableau de bord** : compteurs (en attente / acceptées / refusées), délai moyen, filtre sur la période de dépôt.
-4. Retour en `client1` : le statut est à jour dans **Mes demandes** et une notification apparaît (badge dans le menu).
-5. **Isolation** : `client2` ne voit pas cette demande ; `GET /credits/{ref}` avec son jeton renvoie 403 ; `client1` obtient 403 sur le tableau de bord et sur la décision.
+4. Retour en `hicham` : le statut est à jour dans **Mes demandes** et une notification apparaît (badge dans le menu).
+5. **Isolation** : `yassmine` ne voit pas cette demande ; `GET /credits/{ref}` avec son jeton renvoie 403 ; `hicham` obtient 403 sur le tableau de bord et sur la décision.
 6. **Consommateur arrêté** : arrêtez `notification-service`, traitez une demande, redémarrez-le (`cd notification-service && mvn spring-boot:run`) : la notification est créée au redémarrage (offsets Kafka conservés).
 7. **Rejeu** : `./scripts/replay-event.sh <référence>` republie le même événement. Le log affiche « Doublon ignoré » et le client n'a toujours qu'une notification.
 8. **Telegram (voir §9)** : associez le compte, envoyez `/credit`, confirmez par OUI ; la demande apparaît dans l'espace Angular et chez le conseiller (canal « Telegram »).
@@ -233,10 +236,10 @@ Le dépôt Telegram ne nécessite **aucune clé LLM** (la clé `spring.ai.openai
 
 ### Scénario de démonstration à deux canaux
 
-1. `client1` (Angular) : **Mes demandes** → déposer 50 000 MAD / 24 mois, noter la référence.
-2. `client1` (Angular) : **Mon Telegram** → générer un code, scanner le QR code (ou Telegram : `/lier CODE`), puis `/credit`, `50000`, `36`, `OUI`.
-3. `conseiller1` : **Demandes de crédit** : les deux demandes de `client1` sont listées, avec les canaux Angular et Telegram. Traiter celle de Telegram.
-4. Tableau de bord mis à jour ; côté client, le statut et la notification apparaissent. `client2` ne voit rien de tout cela (403).
+1. `hicham` (Angular) : **Mes demandes** → déposer 50 000 MAD / 24 mois, noter la référence.
+2. `hicham` (Angular) : **Mon Telegram** → générer un code, scanner le QR code (ou Telegram : `/lier CODE`), puis `/credit`, `50000`, `36`, `OUI`.
+3. `conseiller1` : **Demandes de crédit** : les deux demandes de `hicham` sont listées, avec les canaux Angular et Telegram. Traiter celle de Telegram.
+4. Tableau de bord mis à jour ; côté client, le statut et la notification apparaissent. `yassmine` ne voit rien de tout cela (403).
 5. Arrêter `notification-service`, traiter une demande, le redémarrer : la notification arrive. `./scripts/replay-event.sh <référence>` : pas de doublon.
 
 ## 10. Extension choisie : journal d'audit

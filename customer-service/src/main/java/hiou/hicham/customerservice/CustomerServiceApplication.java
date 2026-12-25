@@ -20,10 +20,11 @@ public class CustomerServiceApplication {
     @Bean
     CommandLineRunner commandLineRunner(CustomerService customerService) {
         return args -> {
-            List<String> names = List.of("Hicham", "Omar", "Nadir");
+            // clients de démonstration (mêmes personnes que les comptes Keycloak)
+            List<String> names = List.of("Hicham Ouaouche", "Yassmine Ouaouche", "Aziz Ouaouche", "Hajar Rammache", "Youssef Gouttai");
             names.forEach(name -> {
-                customerService.saveCustomer(name, name + "@gmail.com");
-
+                String email = name.toLowerCase().replace(' ', '.') + "@ebank.ma";
+                customerService.saveCustomer(name, email);
             });
         };
     }

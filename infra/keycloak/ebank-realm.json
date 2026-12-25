@@ -7,7 +7,9 @@
   "displayName": "E-Bank",
   "loginTheme": "ebank",
   "internationalizationEnabled": true,
-  "supportedLocales": ["fr"],
+  "supportedLocales": [
+    "fr"
+  ],
   "defaultLocale": "fr",
   "roles": {
     "realm": [
@@ -60,42 +62,99 @@
   ],
   "users": [
     {
-      "username": "client1",
+      "username": "hicham",
       "enabled": true,
       "emailVerified": true,
-      "email": "client1@ebank.ma",
-      "firstName": "Amine",
-      "lastName": "Benali",
+      "email": "hicham@ebank.ma",
+      "firstName": "Hicham",
+      "lastName": "Ouaouche",
       "credentials": [
         {
           "type": "password",
-          "value": "client1123",
+          "value": "hicham123",
           "temporary": false
         }
       ],
       "realmRoles": [
         "CLIENT"
       ],
-      "id": "1b6a0c10-0001-4a00-8000-00000000c001"
+      "id": "1b6a0c10-0004-4a00-8000-00000000c001"
     },
     {
-      "username": "client2",
+      "username": "yassmine",
       "enabled": true,
       "emailVerified": true,
-      "email": "client2@ebank.ma",
-      "firstName": "Salma",
-      "lastName": "Idrissi",
+      "email": "yassmine@ebank.ma",
+      "firstName": "Yassmine",
+      "lastName": "Ouaouche",
       "credentials": [
         {
           "type": "password",
-          "value": "client2123",
+          "value": "yassmine123",
           "temporary": false
         }
       ],
       "realmRoles": [
         "CLIENT"
       ],
-      "id": "1b6a0c10-0002-4a00-8000-00000000c002"
+      "id": "1b6a0c10-0005-4a00-8000-00000000c002"
+    },
+    {
+      "username": "aziz",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "aziz@ebank.ma",
+      "firstName": "Aziz",
+      "lastName": "Ouaouche",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "aziz123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "CLIENT"
+      ],
+      "id": "1b6a0c10-0006-4a00-8000-00000000c003"
+    },
+    {
+      "username": "hajar",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "hajar@ebank.ma",
+      "firstName": "Hajar",
+      "lastName": "Rammache",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "hajar123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "CLIENT"
+      ],
+      "id": "1b6a0c10-0007-4a00-8000-00000000c004"
+    },
+    {
+      "username": "youssef",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "youssef@ebank.ma",
+      "firstName": "Youssef",
+      "lastName": "Gouttai",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "youssef123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "CLIENT"
+      ],
+      "id": "1b6a0c10-0008-4a00-8000-00000000c005"
     },
     {
       "username": "conseiller1",

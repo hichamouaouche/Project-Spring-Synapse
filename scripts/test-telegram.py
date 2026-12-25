@@ -71,7 +71,7 @@ def my_credits(tok):
 
 
 print("== Securite du endpoint /mcp de credit-service")
-C1, C2, ADV = user_token("client1"), user_token("client2"), user_token("conseiller1")
+C1, C2, ADV = user_token("hicham"), user_token("yassmine"), user_token("conseiller1")
 BOT = form_token({"grant_type": "client_credentials", "client_id": "ebank-bot", "client_secret": "ebank-bot-secret-demo"})
 init = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-03-26", "capabilities": {},
         "clientInfo": {"name": "t", "version": "1"}}}
@@ -82,7 +82,7 @@ check("jeton d'un conseiller -> 403", http("POST", CREDIT + "/mcp", ADV, init, a
 check("via la Gateway (/mcp) -> 403", http("POST", GW + "/CREDIT-SERVICE/mcp", BOT, init, acc)[0] == 403)
 mcp = Mcp(BOT)
 check("compte de service du bot -> accepte", mcp.status == 200 and mcp.sid is not None)
-check("client1 ne peut pas utiliser l'assistant IA (/EBANK-BOT) -> 403", http("GET", GW + "/EBANK-BOT/chat?query=liste", C1)[0] == 403)
+check("hicham ne peut pas utiliser l'assistant IA (/EBANK-BOT) -> 403", http("GET", GW + "/EBANK-BOT/chat?query=liste", C1)[0] == 403)
 
 print("== Association du compte Telegram")
 T1, T2 = 910001, 910002
@@ -109,17 +109,17 @@ check("depot valide -> reference", r["ok"] is True and (r["reference"] or "").st
 REF = r["reference"]; print("  reference :", REF)
 mine = my_credits(C1)
 row = next((c for c in mine if c["reference"] == REF), None)
-check("la demande apparait dans l'espace Angular de client1", row is not None and len(mine) == before + 1)
-check("canal TELEGRAM, statut PENDING, bon client", row and row["channel"] == "TELEGRAM" and row["status"] == "PENDING" and row["customerName"] == "Amine Benali")
-check("client2 ne peut pas la lire (403)", http("GET", GW + "/CREDIT-SERVICE/credits/" + REF, C2)[0] == 403)
-check("client2 ne la voit pas dans ses demandes", all(c["reference"] != REF for c in my_credits(C2)))
+check("la demande apparait dans l'espace Angular de hicham", row is not None and len(mine) == before + 1)
+check("canal TELEGRAM, statut PENDING, bon client", row and row["channel"] == "TELEGRAM" and row["status"] == "PENDING" and row["customerName"] == "Hicham Ouaouche")
+check("yassmine ne peut pas la lire (403)", http("GET", GW + "/CREDIT-SERVICE/credits/" + REF, C2)[0] == 403)
+check("yassmine ne la voit pas dans ses demandes", all(c["reference"] != REF for c in my_credits(C2)))
 check("le conseiller la voit", http("GET", GW + "/CREDIT-SERVICE/credits/" + REF, ADV)[0] == 200)
 
 print("== Decision et propagation (meme flux que le canal Angular)")
 check("decision du conseiller", http("PUT", GW + f"/CREDIT-SERVICE/credits/{REF}/decision", ADV, {"decision": "ACCEPTED", "reason": "Dossier Telegram valide"})[0] == 200)
 import time; time.sleep(4)
 notifs = json.loads(http("GET", GW + "/NOTIFICATION-SERVICE/notifications/me", C1)[1])
-check("notification recue par client1", sum(1 for n in notifs if n["reference"] == REF) == 1)
+check("notification recue par hicham", sum(1 for n in notifs if n["reference"] == REF) == 1)
 audit = json.loads(http("GET", GW + "/AUDIT-SERVICE/audit/" + REF, ADV)[1])
 check("audit : depot (TELEGRAM) + decision", [a["type"] for a in audit] == ["CREDIT_CREATED", "CREDIT_DECIDED"] and audit[0]["channel"] == "TELEGRAM")
 stats = json.loads(http("GET", GW + "/CREDIT-SERVICE/credits/stats", ADV)[1])
@@ -134,16 +134,16 @@ check("sans jeton -> 401", http("POST", WEB, None, {"text": "/credit"})[0] == 40
 check("direct sur le bot sans jeton -> 401", http("POST", "http://localhost:8058/web-chat/message", None, {"text": "/credit"})[0] == 401)
 check("conseiller -> 403", http("POST", WEB, ADV, {"text": "/credit"})[0] == 403)
 st, r = say(C2, "/credit")
-check("client2 (non associe) : pas de depot possible", st == 200 and r["linked"] is False)
+check("yassmine (non associe) : pas de depot possible", st == 200 and r["linked"] is False)
 before = len(my_credits(C1))
-check("client1 : /credit demande le montant", "montant" in say(C1, "/credit")[1]["reply"].lower())
-check("client1 : montant invalide refuse", "invalide" in say(C1, "10")[1]["reply"].lower())
+check("hicham : /credit demande le montant", "montant" in say(C1, "/credit")[1]["reply"].lower())
+check("hicham : montant invalide refuse", "invalide" in say(C1, "10")[1]["reply"].lower())
 say(C1, "60000")
 rep = say(C1, "12")[1]["reply"]
-check("client1 : recapitulatif avant confirmation", "OUI" in rep and "60" in rep)
+check("hicham : recapitulatif avant confirmation", "OUI" in rep and "60" in rep)
 check("rien n'est cree avant le OUI", len(my_credits(C1)) == before)
 rep = say(C1, "OUI")[1]["reply"]
-check("client1 : OUI -> reference", "CR-" in rep)
+check("hicham : OUI -> reference", "CR-" in rep)
 mine = my_credits(C1)
 check("la demande est dans l'espace du client, canal TELEGRAM", len(mine) == before + 1 and any(c["channel"] == "TELEGRAM" and c["reference"] in rep for c in mine))
 check("/lier refuse depuis le chat web", "deja associe" in say(C1, "/lier ABCD2345")[1]["reply"].lower())

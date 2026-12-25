@@ -29,11 +29,11 @@ describe('App', () => {
   });
 
   it('should show the client menu (credit requests, notifications) but not the bank management', async () => {
-    login({ id: '1', username: 'client1', fullName: 'Amine Benali', role: 'CLIENT' });
+    login({ id: '1', username: 'hicham', fullName: 'Hicham Ouaouche', role: 'CLIENT' });
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('Amine Benali');
+    expect(text).toContain('Hicham Ouaouche');
     expect(text).toContain('Mes demandes');
     expect(text).toContain('Notifications');
     expect(text).toContain('Mon Telegram');
