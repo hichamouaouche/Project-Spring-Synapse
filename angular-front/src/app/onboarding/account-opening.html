@@ -1,7 +1,7 @@
 <div class="page-head">
   <div>
     <h2>Ouverture de compte</h2>
-    <p>Complétez votre dossier. Un administrateur le vérifie avant d'activer votre espace client.</p>
+    <p>Complétez votre dossier. Un agent conformité le vérifie avant d'activer votre espace client.</p>
   </div>
 </div>
 
@@ -49,12 +49,18 @@
             <input id="address" type="text" class="form-control" formControlName="address" [class.is-invalid]="invalid('address')" />
             <div class="invalid-feedback">Adresse obligatoire</div>
           </div>
+          <div class="col-12">
+            <label class="form-label" for="document">Carte d'identité (JPEG, PNG ou PDF, 2 Mo maximum)</label>
+            <input id="document" type="file" class="form-control" accept="image/jpeg,image/png,application/pdf"
+                   [class.is-invalid]="documentError()" (change)="choose($event)" />
+            <div class="invalid-feedback">{{ documentError() }}</div>
+          </div>
           <div class="col-12 form-check ms-2">
             <input id="consent" type="checkbox" class="form-check-input" formControlName="consent" />
             <label class="form-check-label" for="consent">Je certifie l'exactitude de ces informations et j'accepte leur traitement pour l'ouverture de mon compte.</label>
           </div>
           <div class="col-12">
-            <button type="submit" class="btn btn-primary" [disabled]="saving() || form.invalid">Envoyer mon dossier</button>
+            <button type="submit" class="btn btn-primary" [disabled]="saving() || form.invalid || !document()">Envoyer mon dossier</button>
           </div>
         </form>
       </div></div>

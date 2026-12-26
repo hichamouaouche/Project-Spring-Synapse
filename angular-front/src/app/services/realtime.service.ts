@@ -90,17 +90,22 @@ export class RealtimeService {
   }
 
   private onCredit(event: string, data: string) {
-    if (event !== 'credit-created' && event !== 'credit-decided') return;
+    if (event !== 'credit-created' && event !== 'credit-advised' && event !== 'credit-decided') return;
     const r = JSON.parse(data) as CreditRequest;
     this.creditChanged$.next();
     const me = this.auth.user();
     const amount = new Intl.NumberFormat('fr-FR').format(r.amount) + ' MAD';
-    if (this.auth.isAdvisor()) {
+    if (this.auth.isAnalyst()) {
+      if (event === 'credit-advised') {
+        this.toast({ icon: 'bi-shield-exclamation', tone: 'info', title: 'Gros crédit à valider',
+          text: `${r.customerName} · ${amount} · ${r.reference}`, link: '/advisor/credits' });
+      }
+    } else if (this.auth.isAdvisor()) {
       if (event === 'credit-created') {
         const via = r.channel === 'TELEGRAM' ? ' via Telegram' : '';
         this.toast({ icon: 'bi-inbox', tone: 'info', title: 'Nouvelle demande de crédit',
           text: `${r.customerName} · ${amount}${via} · ${r.reference}`, link: '/advisor/credits' });
-      } else if (r.decidedBy && r.decidedBy !== me?.fullName) {
+      } else if (event === 'credit-decided' && r.decidedBy && r.decidedBy !== me?.fullName) {
         this.toast({ icon: 'bi-check2-circle', tone: 'info', title: 'Demande traitée',
           text: `${r.reference} : ${STATUS_LABEL[r.status].toLowerCase()} par ${r.decidedBy}` });
       }

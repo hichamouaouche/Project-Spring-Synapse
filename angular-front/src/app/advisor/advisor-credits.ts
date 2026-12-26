@@ -9,6 +9,7 @@ import { AuditEntry, CreditRequest, CreditStatus, STATUS_LABEL } from '../model/
 import { DataState, RequestStatus } from '../model/state.model';
 import { httpErrorMessage } from '../utils/http-error';
 import { statusBadge } from '../utils/credit-format';
+import { AuthService } from '../services/auth.service';
 
 @Component({
   selector: 'app-advisor-credits',
@@ -21,6 +22,9 @@ export class AdvisorCredits {
   protected readonly badge = statusBadge;
   private creditService = inject(CreditService);
   private realtime = inject(RealtimeService);
+  protected readonly auth = inject(AuthService);
+  /** Seuil des "quatre yeux" (fixé par le serveur). */
+  protected readonly threshold = signal<number | null>(null);
 
   protected readonly state = signal<DataState<CreditRequest[]>>({ status: RequestStatus.LOADING });
 
@@ -29,9 +33,22 @@ export class AdvisorCredits {
   protected readonly rows = computed(() => {
     const term = (this.q() ?? '').trim().toLowerCase();
     const list = this.state().data ?? [];
-    if (!term) return list;
-    return list.filter((c) => c.reference.toLowerCase().includes(term) || c.customerName.toLowerCase().includes(term));
+    const found = term
+      ? list.filter((c) => c.reference.toLowerCase().includes(term) || c.customerName.toLowerCase().includes(term))
+      : list;
+    // l'analyste voit d'abord les demandes qui attendent sa validation
+    return this.auth.isAnalyst() ? [...found].sort((a, b) => Number(this.actionable(b)) - Number(this.actionable(a))) : found;
   });
+
+  /** La personne connectée peut-elle agir sur cette demande ? (le serveur revérifie) */
+  protected actionable(c: CreditRequest): boolean {
+    return c.status === 'PENDING' && (this.auth.isAnalyst() ? !!c.firstApprovedBy : !c.firstApprovedBy);
+  }
+
+  protected needsSecondApproval(c: CreditRequest): boolean {
+    const t = this.threshold();
+    return !this.auth.isAnalyst() && t !== null && c.amount >= t;
+  }
   protected status: CreditStatus | '' = '';
   protected from = '';
   protected to = '';
@@ -48,6 +65,7 @@ export class AdvisorCredits {
 
   constructor() {
     this.load();
+    this.creditService.policy().subscribe({ next: (p) => this.threshold.set(p.secondApprovalThreshold), error: () => undefined });
     // Temps réel : une demande créée ou décidée (ici, Telegram, autre conseiller…) recharge la liste sans clignotement
     this.realtime.creditChanged$.pipe(takeUntilDestroyed()).subscribe(() => this.load(true));
   }
@@ -60,7 +78,7 @@ export class AdvisorCredits {
         // la demande ouverte dans le panneau a pu changer entre-temps (décidée par un collègue)
         const open = this.selected();
         const fresh = open && list.find((c) => c.reference === open.reference);
-        if (fresh && fresh.status !== open.status) this.selected.set(fresh);
+        if (fresh && (fresh.status !== open.status || fresh.firstApprovedBy !== open.firstApprovedBy)) this.selected.set(fresh);
       },
       error: (err) => { if (!silent) this.state.set({ status: RequestStatus.ERROR, errorMessage: httpErrorMessage(err) }); },
     });
@@ -104,7 +122,8 @@ export class AdvisorCredits {
     this.creditService.decide(request.reference, this.decision, this.reason).subscribe({
       next: (r) => {
         this.saving.set(false);
-        this.message.set({ type: 'success', text: `Demande ${r.reference} : ${STATUS_LABEL[r.status].toLowerCase()}.` });
+        const outcome = r.status === 'PENDING' ? "accord enregistré, en attente de l'analyste risque" : STATUS_LABEL[r.status].toLowerCase();
+        this.message.set({ type: 'success', text: `Demande ${r.reference} : ${outcome}.` });
         this.selected.set(null);
         this.load();
       },

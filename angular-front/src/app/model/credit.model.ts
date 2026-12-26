@@ -13,6 +13,10 @@ export interface CreditRequest {
   decidedBy?: string;
   submittedAt: string;
   decidedAt?: string;
+  /** Gros crédit : accord du conseiller en attente de l'analyste risque (jamais envoyé au client). */
+  firstApprovedBy?: string;
+  firstApprovedAt?: string;
+  firstApprovalComment?: string;
 }
 
 export interface CreditStats {
@@ -35,7 +39,7 @@ export interface AppNotification {
 export interface AuditEntry {
   id: string;
   reference: string;
-  type: 'CREDIT_CREATED' | 'CREDIT_DECIDED';
+  type: 'CREDIT_CREATED' | 'CREDIT_ADVISED' | 'CREDIT_DECIDED';
   status: CreditStatus;
   channel: Channel;
   amount: number;

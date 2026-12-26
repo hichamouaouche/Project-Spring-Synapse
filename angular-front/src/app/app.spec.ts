@@ -71,4 +71,16 @@ describe('App', () => {
     expect(text).toContain('Assistant IA');
     expect(text).not.toContain('Mes demandes');
   });
+
+  it('should show the risk analyst only the large credits to validate', async () => {
+    login({ id: '4', username: 'analyste1', fullName: 'Omar Tazi', role: 'ANALYSTE' });
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Gros crédits à valider');
+    expect(text).toContain('Analyste risque');
+    expect(text).not.toContain('Clients');
+    expect(text).not.toContain('Assistant IA');
+    expect(text).not.toContain('Ouverture de compte');
+  });
 });

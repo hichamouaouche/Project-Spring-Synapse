@@ -14,11 +14,14 @@ export class AuthService {
   readonly user = signal<AppUser | null>(null);
   readonly isAuthenticated = computed(() => this.user() !== null);
   readonly isAdvisor = computed(() => this.user()?.role === 'CONSEILLER');
+  readonly isAnalyst = computed(() => this.user()?.role === 'ANALYSTE');
+  /** Personnel qui traite les demandes de crédit (conseiller ou analyste risque). */
+  readonly isCreditStaff = computed(() => this.isAdvisor() || this.isAnalyst());
   readonly isClient = computed(() => this.user()?.role === 'CLIENT');
   readonly isAdmin = computed(() => this.user()?.role === 'ADMIN');
   readonly isPending = computed(() => this.user()?.role === 'PENDING');
   readonly roleLabel = computed(
-    () => ({ CLIENT: 'Client', CONSEILLER: 'Conseiller', ADMIN: 'Administrateur', PENDING: 'Compte en attente' })[this.user()?.role ?? 'PENDING'],
+    () => ({ CLIENT: 'Client', CONSEILLER: 'Conseiller', ANALYSTE: 'Analyste risque', ADMIN: 'Agent conformité', PENDING: 'Compte en attente' })[this.user()?.role ?? 'PENDING'],
   );
 
   /** Appelé au démarrage de l'application : redirige vers Keycloak si l'utilisateur n'est pas connecté. */
@@ -59,7 +62,7 @@ export class AuthService {
       id: t['sub'],
       username: t['preferred_username'],
       fullName: t['name'] || t['preferred_username'],
-      role: roles.includes('ADMIN') ? 'ADMIN' : roles.includes('CONSEILLER') ? 'CONSEILLER' : roles.includes('CLIENT') ? 'CLIENT' : 'PENDING',
+      role: roles.includes('ADMIN') ? 'ADMIN' : roles.includes('CONSEILLER') ? 'CONSEILLER' : roles.includes('ANALYSTE') ? 'ANALYSTE' : roles.includes('CLIENT') ? 'CLIENT' : 'PENDING',
     };
   }
 }

@@ -25,7 +25,7 @@ export class App {
   constructor() {
     // Flux temps réel ouvert tant que l'utilisateur est connecté
     effect(() => {
-      if (this.auth.isClient() || this.auth.isAdvisor()) {
+      if (this.auth.isClient() || this.auth.isCreditStaff()) {
         this.realtime.start();
         if (this.auth.isClient()) this.notifications.refresh().subscribe({ error: () => undefined });
       } else {
@@ -44,7 +44,7 @@ export class App {
   search(event: Event, term: string) {
     event.preventDefault();
     const q = term.trim();
-    this.router.navigate([this.auth.isAdvisor() ? '/advisor/credits' : '/credits'], { queryParams: { q: q || null } });
+    this.router.navigate([this.auth.isCreditStaff() ? '/advisor/credits' : '/credits'], { queryParams: { q: q || null } });
     this.closeMenu();
   }
 

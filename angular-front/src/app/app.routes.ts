@@ -11,7 +11,7 @@ import { Notifications } from './notifications/notifications';
 import { TelegramLink } from './telegram/telegram-link';
 import { AdvisorCredits } from './advisor/advisor-credits';
 import { Dashboard } from './advisor/dashboard';
-import { adminGuard, advisorGuard, clientGuard, homeGuard, pendingGuard } from './guards/auth.guard';
+import { adminGuard, advisorGuard, clientGuard, creditStaffGuard, homeGuard, pendingGuard } from './guards/auth.guard';
 import { AccountOpening } from './onboarding/account-opening';
 import { Applications } from './onboarding/applications';
 
@@ -25,7 +25,7 @@ export const routes: Routes = [
   { path: 'notifications', component: Notifications, canActivate: [clientGuard], title: 'E-Bank | Notifications' },
   { path: 'telegram', component: TelegramLink, canActivate: [clientGuard], title: 'E-Bank | Mon Telegram' },
   // Espace conseiller
-  { path: 'advisor/credits', component: AdvisorCredits, canActivate: [advisorGuard], title: 'E-Bank | Demandes de crédit' },
+  { path: 'advisor/credits', component: AdvisorCredits, canActivate: [creditStaffGuard], title: 'E-Bank | Demandes de crédit' },
   { path: 'advisor/dashboard', component: Dashboard, canActivate: [advisorGuard], title: 'E-Bank | Tableau de bord' },
   { path: 'accounts', component: Accounts, canActivate: [advisorGuard], title: 'E-Bank | Comptes' },
   { path: 'accounts/new', component: NewAccount, canActivate: [advisorGuard], title: 'E-Bank | Nouveau compte' },

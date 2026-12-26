@@ -29,6 +29,11 @@ export class CreditService {
     return this.http.put<CreditRequest>(`${API.credits}/${reference}/decision`, { decision, reason });
   }
 
+  /** Montant à partir duquel une seconde validation est exigée (personnel uniquement). */
+  policy(): Observable<{ secondApprovalThreshold: number }> {
+    return this.http.get<{ secondApprovalThreshold: number }>(`${API.credits}/policy`);
+  }
+
   stats(period: PeriodFilter): Observable<CreditStats> {
     return this.http.get<CreditStats>(`${API.credits}/stats`, { params: this.params(period) });
   }

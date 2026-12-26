@@ -11,7 +11,7 @@
   <div class="card mb-4"><div class="card-body">
     <div class="d-flex justify-content-between">
       <h5 class="card-title">{{ a.fullName }}</h5>
-      <button type="button" class="btn-close" aria-label="Fermer" (click)="selected.set(null)"></button>
+      <button type="button" class="btn-close" aria-label="Fermer" (click)="close()"></button>
     </div>
     <dl class="row mb-3">
       <dt class="col-sm-3">CIN</dt><dd class="col-sm-9">{{ a.cin }}</dd>
@@ -20,9 +20,23 @@
       <dt class="col-sm-3">E-mail</dt><dd class="col-sm-9">{{ a.email }}</dd>
       <dt class="col-sm-3">Adresse</dt><dd class="col-sm-9">{{ a.address }}</dd>
     </dl>
+    <div class="mb-3">
+      <div class="fw-semibold mb-2">Pièce d'identité</div>
+      @if (!a.documentType) {
+        <div class="alert alert-warning mb-0">Aucune pièce jointe : refusez le dossier pour que le demandeur le renvoie.</div>
+      } @else if (documentError()) {
+        <div class="alert alert-danger mb-0">{{ documentError() }}</div>
+      } @else if (!documentUrl()) {
+        <div class="spinner-border spinner-border-sm text-primary"></div>
+      } @else if (a.documentType === 'application/pdf') {
+        <a class="btn btn-outline-secondary btn-sm" [href]="documentUrl()" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf"></i> Ouvrir le PDF</a>
+      } @else {
+        <img class="img-fluid border rounded" style="max-height: 320px" [src]="documentUrl()" alt="Pièce d'identité du demandeur" />
+      }
+    </div>
     <label class="form-label" for="reason">Motif (obligatoire en cas de refus)</label>
     <input id="reason" class="form-control mb-3" [(ngModel)]="reason" maxlength="500" />
-    <button type="button" class="btn btn-success me-2" [disabled]="saving()" (click)="decide(true)"><i class="bi bi-check-lg"></i> Accepter</button>
+    <button type="button" class="btn btn-success me-2" [disabled]="saving() || !a.documentType" (click)="decide(true)"><i class="bi bi-check-lg"></i> Accepter</button>
     <button type="button" class="btn btn-outline-danger" [disabled]="saving()" (click)="decide(false)"><i class="bi bi-x-lg"></i> Refuser</button>
   </div></div>
 }

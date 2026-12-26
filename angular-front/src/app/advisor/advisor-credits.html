@@ -1,5 +1,13 @@
 <div class="page-head">
-  <div><h2>Demandes de crédit</h2><p>Consultez, filtrez et traitez les demandes déposées depuis Angular et Telegram.</p></div>
+  <div>
+    @if (auth.isAnalyst()) {
+      <h2>Gros crédits à valider</h2>
+      <p>Seconde validation des crédits déjà acceptés par un conseiller.</p>
+    } @else {
+      <h2>Demandes de crédit</h2>
+      <p>Consultez, filtrez et traitez les demandes déposées depuis Angular et Telegram.</p>
+    }
+  </div>
   <button class="btn btn-outline-secondary" (click)="load()" title="Rafraîchir"><i class="bi bi-arrow-clockwise"></i></button>
 </div>
 
@@ -57,6 +65,15 @@
       </p>
 
       @if (panel() === 'decide') {
+        @if (s.firstApprovedBy) {
+          <div class="alert alert-info py-2">
+            Accord de {{ s.firstApprovedBy }} le {{ s.firstApprovedAt | date: 'dd/MM/yyyy HH:mm' }}@if (s.firstApprovalComment) { : {{ s.firstApprovalComment }} }
+          </div>
+        } @else if (needsSecondApproval(s)) {
+          <div class="alert alert-warning py-2">
+            À partir de {{ threshold() | currency: 'MAD' }}, votre accord doit être confirmé par un analyste risque.
+          </div>
+        }
         <div class="btn-group mb-3" role="group">
           <input type="radio" class="btn-check" id="d-ok" name="decision" value="ACCEPTED" [(ngModel)]="decision" />
           <label class="btn btn-outline-success" for="d-ok"><i class="bi bi-check-lg"></i> Accepter</label>
@@ -79,7 +96,7 @@
             @for (e of h; track e.id) {
               <li class="list-group-item">
                 <span class="badge me-2" [class]="e.type === 'CREDIT_CREATED' ? 'text-bg-secondary' : badge(e.status)">
-                  {{ e.type === 'CREDIT_CREATED' ? 'Dépôt (' + (e.channel === 'TELEGRAM' ? 'Telegram' : 'Angular') + ')' : 'Décision : ' + statusLabel[e.status] }}
+                  {{ e.type === 'CREDIT_CREATED' ? 'Dépôt (' + (e.channel === 'TELEGRAM' ? 'Telegram' : 'Angular') + ')' : e.type === 'CREDIT_ADVISED' ? 'Accord du conseiller' : 'Décision : ' + statusLabel[e.status] }}
                 </span>
                 {{ e.occurredAt | date: 'dd/MM/yyyy HH:mm:ss' }}
                 @if (e.decidedBy) { <span class="text-body-secondary"> · par {{ e.decidedBy }}</span> }
@@ -122,10 +139,11 @@
                 <td><span class="badge text-bg-light border">{{ c.channel === 'TELEGRAM' ? 'Telegram' : 'Angular' }}</span></td>
                 <td class="wrap">
                   <span class="badge" [class]="badge(c.status)">{{ statusLabel[c.status] }}</span>
+                  @if (c.status === 'PENDING' && c.firstApprovedBy) { <div class="small text-body-secondary">Attend l'analyste risque</div> }
                   @if (c.decisionReason) { <div class="small text-body-secondary">{{ c.decisionReason }}</div> }
                 </td>
                 <td class="text-end text-nowrap">
-                  @if (c.status === 'PENDING') {
+                  @if (actionable(c)) {
                     <button class="btn btn-sm btn-primary me-1" (click)="open(c, 'decide')">Traiter</button>
                   }
                   <button class="btn btn-sm btn-outline-secondary" (click)="open(c, 'history')" title="Historique (journal d'audit)">

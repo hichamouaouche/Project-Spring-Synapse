@@ -20,6 +20,7 @@ export interface AccountApplication extends Omit<ApplicationForm, 'consent'> {
   submittedAt: string;
   decidedAt?: string;
   decidedBy?: string;
+  documentType?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -31,8 +32,17 @@ export class OnboardingService {
     return this.http.get<AccountApplication | null>(`${API.onboarding}/me`);
   }
 
-  submit(form: ApplicationForm): Observable<AccountApplication> {
-    return this.http.post<AccountApplication>(`${API.onboarding}/me`, form);
+  /** Formulaire et pièce d'identité en une seule requête multipart. */
+  submit(form: ApplicationForm, document: File): Observable<AccountApplication> {
+    const body = new FormData();
+    for (const [name, value] of Object.entries(form)) body.append(name, String(value));
+    body.append('document', document);
+    return this.http.post<AccountApplication>(`${API.onboarding}/me`, body);
+  }
+
+  /** Lue par HttpClient pour que le jeton soit envoyé (un <img src> ne le ferait pas). */
+  document(id: string): Observable<Blob> {
+    return this.http.get(`${API.onboarding}/admin/applications/${id}/document`, { responseType: 'blob' });
   }
 
   all(): Observable<AccountApplication[]> {

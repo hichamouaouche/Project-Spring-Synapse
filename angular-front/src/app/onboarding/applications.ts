@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -25,8 +25,12 @@ export class Applications {
   protected readonly saving = signal(false);
   protected readonly message = signal<{ type: 'success' | 'danger'; text: string } | null>(null);
   protected reason = '';
+  /** Pièce du dossier ouvert, en URL locale au navigateur. */
+  protected readonly documentUrl = signal('');
+  protected readonly documentError = signal('');
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.releaseDocument());
     // Les nouveaux dossiers apparaissent sans recharger la page
     timer(0, 5000)
       .pipe(
@@ -43,6 +47,25 @@ export class Applications {
     this.selected.set(a);
     this.reason = '';
     this.message.set(null);
+    this.releaseDocument();
+    if (!a.documentType) return;
+    this.service.document(a.id).subscribe({
+      next: (blob) => {
+        if (this.selected()?.id === a.id) this.documentUrl.set(URL.createObjectURL(blob));
+      },
+      error: (err) => this.documentError.set(httpErrorMessage(err)),
+    });
+  }
+
+  close() {
+    this.selected.set(null);
+    this.releaseDocument();
+  }
+
+  private releaseDocument() {
+    if (this.documentUrl()) URL.revokeObjectURL(this.documentUrl());
+    this.documentUrl.set('');
+    this.documentError.set('');
   }
 
   decide(approved: boolean) {
@@ -56,7 +79,7 @@ export class Applications {
     this.service.decide(a.id, approved, this.reason).subscribe({
       next: (done) => {
         this.saving.set(false);
-        this.selected.set(null);
+        this.close();
         this.items.update((list) => list?.map((x) => (x.id === done.id ? done : x)) ?? null);
         this.message.set({ type: 'success', text: `Dossier de ${done.fullName} : ${LABEL[done.status].toLowerCase()}.` });
       },

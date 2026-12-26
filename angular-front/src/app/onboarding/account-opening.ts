@@ -24,6 +24,8 @@ export class AccountOpening {
   protected readonly editing = signal(false);
   protected readonly saving = signal(false);
   protected readonly errorMessage = signal('');
+  protected readonly document = signal<File | null>(null);
+  protected readonly documentError = signal('');
 
   protected readonly form = this.fb.nonNullable.group({
     phone: ['', [Validators.required, Validators.pattern(/^\+?[0-9 ]{9,17}$/)]],
@@ -34,7 +36,7 @@ export class AccountOpening {
   });
 
   constructor() {
-    // La décision de l'administrateur apparaît sans recharger la page
+    // La décision de l'agent conformité apparaît sans recharger la page
     timer(0, 5000)
       .pipe(
         switchMap(() => this.service.mine().pipe(catchError(() => EMPTY))),
@@ -56,15 +58,24 @@ export class AccountOpening {
     return c.invalid && c.touched;
   }
 
+  choose(event: Event) {
+    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+    const ok = !!file && ['image/jpeg', 'image/png', 'application/pdf'].includes(file.type) && file.size <= 2 * 1024 * 1024;
+    this.document.set(ok ? file : null);
+    this.documentError.set(file && !ok ? 'Choisissez un fichier JPEG, PNG ou PDF de 2 Mo au maximum.' : '');
+  }
+
   submit() {
     this.form.markAllAsTouched();
-    if (this.form.invalid) return;
+    const file = this.document();
+    if (this.form.invalid || !file) return;
     this.saving.set(true);
     this.errorMessage.set('');
-    this.service.submit(this.form.getRawValue()).subscribe({
+    this.service.submit(this.form.getRawValue(), file).subscribe({
       next: (a) => {
         this.saving.set(false);
         this.editing.set(false);
+        this.document.set(null);
         this.application.set(a);
       },
       error: (err) => {

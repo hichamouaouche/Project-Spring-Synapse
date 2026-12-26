@@ -24,8 +24,12 @@
           <a class="side-link" routerLink="/telegram" routerLinkActive="active"><i class="bi bi-telegram"></i> Mon Telegram</a>
         }
 
+        @if (auth.isAnalyst()) {
+          <div class="side-group">Risque</div>
+          <a class="side-link" routerLink="/advisor/credits" routerLinkActive="active"><i class="bi bi-shield-check"></i> Gros crédits à valider</a>
+        }
         @if (auth.isAdmin()) {
-          <div class="side-group">Administration</div>
+          <div class="side-group">Conformité</div>
           <a class="side-link" routerLink="/admin/dossiers" routerLinkActive="active"><i class="bi bi-person-check"></i> Dossiers à valider</a>
         }
         @if (auth.isPending()) {
@@ -60,11 +64,11 @@
                 aria-controls="sidebar" [attr.aria-expanded]="menuOpen()" aria-label="Ouvrir le menu">
           <i class="bi bi-list"></i>
         </button>
-        @if (auth.isClient() || auth.isAdvisor()) {
+        @if (auth.isClient() || auth.isCreditStaff()) {
         <form class="search" role="search" (submit)="search($event, q.value)">
           <i class="bi bi-search" aria-hidden="true"></i>
           <input #q type="search" name="q" autocomplete="off"
-                 [placeholder]="auth.isAdvisor() ? 'Rechercher une demande : référence ou client…' : 'Rechercher une demande par référence…'"
+                 [placeholder]="auth.isCreditStaff() ? 'Rechercher une demande : référence ou client…' : 'Rechercher une demande par référence…'"
                  aria-label="Rechercher une demande" />
         </form>
         }
