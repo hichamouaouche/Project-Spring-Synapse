@@ -1,14 +1,31 @@
-# E-Bank : demandes de crédit sécurisées (Angular, Telegram/MCP, Kafka, Keycloak)
+# E-Bank : banque en ligne en microservices
 
-Projet de groupe, module **Systèmes Distribués et DevOps** (Master SDIA, ENSET Mohammedia), encadré par Pr. Mohamed YOUSSFI.
-Il complète l'application E-Bank (voir le rapport initial : [docs/rapport-ebank-v1.md](docs/rapport-ebank-v1.md)) avec un parcours
-de demande de crédit : dépôt par le client, décision du conseiller, notifications et journal d'audit,
-et avec une **ouverture de compte en ligne** validée par un administrateur.
+Ouverture de compte, demandes de crédit à double validation, notifications et audit, depuis le web ou Telegram.
 
 [![CI/CD](https://github.com/hichamouaouche/Project-Spring-Synapse/actions/workflows/ci.yml/badge.svg)](https://github.com/hichamouaouche/Project-Spring-Synapse/actions/workflows/ci.yml)
+![Java 21](https://img.shields.io/badge/Java-21-007396) ![Spring Boot 4](https://img.shields.io/badge/Spring%20Boot-4-6DB33F) ![Angular 22](https://img.shields.io/badge/Angular-22-DD0031) ![Apache Kafka](https://img.shields.io/badge/Apache%20Kafka-3.9-231F20) ![Keycloak](https://img.shields.io/badge/Keycloak-26-4D4D4D) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1) ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED)
 
-**Technologies** : Java 21, Spring Boot 4, Spring Cloud (Eureka, Gateway), Spring AI (MCP), Apache Kafka, PostgreSQL, Keycloak,
-Angular 22, Docker, Docker Compose, GitHub Actions.
+Projet de groupe, module **Systèmes Distribués et DevOps** (Master SDIA, ENSET Mohammedia), encadré par Pr. Mohamed YOUSSFI.
+Il complète une première version de l'application ([rapport initial](docs/rapport-ebank-v1.md)). Toutes les données présentées sont fictives.
+
+## Aperçu
+
+<table>
+<tr><td width="50%" valign="top"><a href="docs/screens/10-conseiller-tableau-de-bord.jpg"><img src="docs/screens/10-conseiller-tableau-de-bord.jpg" alt="Tableau de bord du conseiller"></a><br><sub>Tableau de bord du conseiller</sub></td><td width="50%" valign="top"><a href="docs/screens/03-client-accueil.jpg"><img src="docs/screens/03-client-accueil.jpg" alt="Espace client"></a><br><sub>Espace client</sub></td></tr>
+<tr><td width="50%" valign="top"><a href="docs/screens/29-admin-examen.jpg"><img src="docs/screens/29-admin-examen.jpg" alt="Contrôle d'un dossier par l'agent conformité"></a><br><sub>Contrôle d'un dossier par l'agent conformité</sub></td><td width="50%" valign="top"><a href="docs/screens/34-analyste-validation.jpg"><img src="docs/screens/34-analyste-validation.jpg" alt="Seconde validation par l'analyste risque"></a><br><sub>Seconde validation par l'analyste risque</sub></td></tr>
+</table>
+
+## Fonctionnalités par rôle
+
+| Rôle | Ce qu'il peut faire |
+|---|---|
+| **Visiteur** | créer son accès, déposer son dossier avec sa pièce d'identité, suivre la décision en direct |
+| **Client** | demander un crédit (web ou Telegram), suivre ses demandes, recevoir les notifications |
+| **Agent conformité** | contrôler les dossiers et la pièce, ouvrir ou refuser un compte |
+| **Conseiller** | traiter les crédits, consulter l'audit et le tableau de bord, gérer clients et comptes, interroger l'assistant IA |
+| **Analyste risque** | donner la seconde validation des crédits à partir de 100 000 MAD |
+
+**Architecture** : 8 services Spring (Eureka, Gateway et services métier), Apache Kafka, PostgreSQL, Keycloak, Angular, Docker et GitHub Actions.
 
 ## Sommaire
 
@@ -39,7 +56,7 @@ flowchart LR
     end
 
     BOT["ebank-bot :8058<br/>agent IA (Spring AI)"]
-    K{{"Kafka :9092<br/>credit.created<br/>credit.decided"}}
+    K{{"Kafka :9092<br/>credit.created, credit.advised<br/>credit.decided, customer.approved"}}
 
     NG -- "1. login (code + PKCE)" --> KC
     NG -- "2. API + Bearer JWT" --> GW
@@ -56,7 +73,9 @@ flowchart LR
 
     CR -- "evenements (cle = reference)" --> K
     K -- "credit.decided" --> NO
-    K -- "credit.created + credit.decided" --> AU
+    K -- "credit.created, advised, decided" --> AU
+    CU -- "customer.approved" --> K
+    K -- "customer.approved" --> EB
 
     CR -. "verifie le JWT (JWK)" .-> KC
     NO -.-> KC
@@ -88,7 +107,9 @@ Les deux parcours de dépôt aboutissent au **même** `credit-service` :
 | **ebank-bot** | Chatbot : conversation Telegram de dépôt (machine à états, appelle l'outil MCP après confirmation) et assistant IA pour les conseillers. |
 | **notification-service** | Consomme `credit.decided`, crée une notification par événement (idempotent). |
 | **audit-service** *(extension)* | Consommateur Kafka indépendant : historique des dépôts et décisions, consultable par référence. |
-| **Kafka** | Bus d'événements : `credit.created`, `credit.decided` (3 partitions, clé = référence). |
+| **customer-service** | Clients et dossiers d'ouverture de compte (pièce d'identité, décision de l'agent conformité). |
+| **ebank-service** | Comptes bancaires ; ouvre le compte courant d'un client accepté. |
+| **Kafka** | Bus d'événements : `credit.created`, `credit.advised`, `credit.decided`, `customer.approved`. |
 
 ## 2. Prérequis
 
@@ -164,7 +185,7 @@ Broker unique en mode **KRaft** (sans ZooKeeper), défini dans [docker-compose.y
 
 | Élément | Valeur |
 |---|---|
-| Topics | `credit.created`, `credit.decided` (créés automatiquement par `credit-service`, 3 partitions) ; `customer.approved` (ouverture de compte : `customer-service` publie, `ebank-service` consomme) |
+| Topics | `credit.created`, `credit.advised` (accord du conseiller sur un gros crédit), `credit.decided` (créés par `credit-service`, 3 partitions) ; `customer.approved` (ouverture de compte : `customer-service` publie, `ebank-service` consomme) |
 | Clé du message | **référence de la demande** : les événements d'une même demande restent ordonnés |
 | Contenu | JSON avec un `eventId` (UUID unique), `type`, `reference`, `customerId`, `amount`, `status`, `decisionReason`, dates… |
 | Publication | **après le commit** en base (`@TransactionalEventListener(AFTER_COMMIT)`) : jamais d'événement pour une demande non enregistrée |
@@ -353,157 +374,61 @@ Les événements rejoués ne sont pas dupliqués (contrainte d'unicité sur `eve
 
 ## 11. Captures d'écran
 
-Les données affichées sont fictives (comptes de démonstration).
+Cliquez sur une image pour l'agrandir. Les données sont fictives.
 
-### 11.1 Connexion
+### 11.1 Connexion et inscription
 
-**Page de connexion (thème Keycloak)**
+<table>
+<tr><td width="50%" valign="top"><a href="docs/screens/01-connexion.jpg"><img src="docs/screens/01-connexion.jpg" alt="Connexion (thème Keycloak)"></a><br><sub>Connexion (thème Keycloak)</sub></td><td width="50%" valign="top"><a href="docs/screens/02-connexion-erreur.jpg"><img src="docs/screens/02-connexion-erreur.jpg" alt="Identifiants incorrects"></a><br><sub>Identifiants incorrects</sub></td></tr>
+<tr><td width="50%" valign="top"><a href="docs/screens/24-connexion-inscription.jpg"><img src="docs/screens/24-connexion-inscription.jpg" alt="Lien d'inscription"></a><br><sub>Lien d'inscription</sub></td><td width="50%" valign="top"><a href="docs/screens/25-inscription.jpg"><img src="docs/screens/25-inscription.jpg" alt="Création de l'accès"></a><br><sub>Création de l'accès</sub></td></tr>
+</table>
 
-![Page de connexion (thème Keycloak)](docs/screens/01-connexion.jpg)
+### 11.2 Ouverture de compte
 
-**Identifiants incorrects**
+<table>
+<tr><td width="50%" valign="top"><a href="docs/screens/26-dossier.jpg"><img src="docs/screens/26-dossier.jpg" alt="Dossier avec pièce d'identité"></a><br><sub>Dossier avec pièce d'identité</sub></td><td width="50%" valign="top"><a href="docs/screens/27-dossier-en-attente.jpg"><img src="docs/screens/27-dossier-en-attente.jpg" alt="Dossier en cours de vérification"></a><br><sub>Dossier en cours de vérification</sub></td></tr>
+<tr><td width="50%" valign="top"><a href="docs/screens/28-admin-dossiers.jpg"><img src="docs/screens/28-admin-dossiers.jpg" alt="Agent conformité : dossiers à valider"></a><br><sub>Agent conformité : dossiers à valider</sub></td><td width="50%" valign="top"><a href="docs/screens/29-admin-examen.jpg"><img src="docs/screens/29-admin-examen.jpg" alt="Examen du dossier et de la pièce (carte fictive)"></a><br><sub>Examen du dossier et de la pièce (carte fictive)</sub></td></tr>
+<tr><td width="50%" valign="top"><a href="docs/screens/30-dossier-refuse.jpg"><img src="docs/screens/30-dossier-refuse.jpg" alt="Refus avec motif, correction possible"></a><br><sub>Refus avec motif, correction possible</sub></td><td width="50%" valign="top"><a href="docs/screens/37-conformite-decisions.jpg"><img src="docs/screens/37-conformite-decisions.jpg" alt="Décision enregistrée avec son auteur"></a><br><sub>Décision enregistrée avec son auteur</sub></td></tr>
+<tr><td width="50%" valign="top"><a href="docs/screens/31-nouveau-client.jpg"><img src="docs/screens/31-nouveau-client.jpg" alt="Compte accepté : espace client ouvert sans reconnexion"></a><br><sub>Compte accepté : espace client ouvert sans reconnexion</sub></td></tr>
+</table>
 
-![Identifiants incorrects](docs/screens/02-connexion-erreur.jpg)
+### 11.3 Espace client
 
-### 11.2 Espace client
+<table>
+<tr><td width="50%" valign="top"><a href="docs/screens/03-client-accueil.jpg"><img src="docs/screens/03-client-accueil.jpg" alt="Accueil"></a><br><sub>Accueil</sub></td><td width="50%" valign="top"><a href="docs/screens/04-client-demandes.jpg"><img src="docs/screens/04-client-demandes.jpg" alt="Mes demandes de crédit"></a><br><sub>Mes demandes de crédit</sub></td></tr>
+<tr><td width="50%" valign="top"><a href="docs/screens/05-client-confirmation.jpg"><img src="docs/screens/05-client-confirmation.jpg" alt="Confirmation avant dépôt"></a><br><sub>Confirmation avant dépôt</sub></td><td width="50%" valign="top"><a href="docs/screens/06-client-notifications.jpg"><img src="docs/screens/06-client-notifications.jpg" alt="Notifications"></a><br><sub>Notifications</sub></td></tr>
+<tr><td width="50%" valign="top"><a href="docs/screens/07-telegram-association.jpg"><img src="docs/screens/07-telegram-association.jpg" alt="Association Telegram par QR code"></a><br><sub>Association Telegram par QR code</sub></td><td width="50%" valign="top"><a href="docs/screens/08-telegram-chat.jpg"><img src="docs/screens/08-telegram-chat.jpg" alt="Chat du bot avant confirmation"></a><br><sub>Chat du bot avant confirmation</sub></td></tr>
+</table>
 
-**Accueil du client**
+### 11.4 Conseiller : crédits
 
-![Accueil du client](docs/screens/03-client-accueil.jpg)
+<table>
+<tr><td width="50%" valign="top"><a href="docs/screens/09-conseiller-accueil.jpg"><img src="docs/screens/09-conseiller-accueil.jpg" alt="Accueil"></a><br><sub>Accueil</sub></td><td width="50%" valign="top"><a href="docs/screens/10-conseiller-tableau-de-bord.jpg"><img src="docs/screens/10-conseiller-tableau-de-bord.jpg" alt="Tableau de bord"></a><br><sub>Tableau de bord</sub></td></tr>
+<tr><td width="50%" valign="top"><a href="docs/screens/11-conseiller-demandes.jpg"><img src="docs/screens/11-conseiller-demandes.jpg" alt="Demandes de crédit"></a><br><sub>Demandes de crédit</sub></td><td width="50%" valign="top"><a href="docs/screens/12-conseiller-decision.jpg"><img src="docs/screens/12-conseiller-decision.jpg" alt="Décision"></a><br><sub>Décision</sub></td></tr>
+<tr><td width="50%" valign="top"><a href="docs/screens/13-conseiller-historique-audit.jpg"><img src="docs/screens/13-conseiller-historique-audit.jpg" alt="Historique d'audit"></a><br><sub>Historique d'audit</sub></td><td width="50%" valign="top"><a href="docs/screens/14-temps-reel.jpg"><img src="docs/screens/14-temps-reel.jpg" alt="Nouvelle demande reçue en temps réel"></a><br><sub>Nouvelle demande reçue en temps réel</sub></td></tr>
+</table>
 
-**Mes demandes : formulaire et historique**
+### 11.5 Gros crédit : quatre yeux
 
-![Mes demandes : formulaire et historique](docs/screens/04-client-demandes.jpg)
+<table>
+<tr><td width="50%" valign="top"><a href="docs/screens/32-conseiller-gros-credit.jpg"><img src="docs/screens/32-conseiller-gros-credit.jpg" alt="1. Le conseiller donne son accord"></a><br><sub>1. Le conseiller donne son accord</sub></td><td width="50%" valign="top"><a href="docs/screens/33-analyste-liste.jpg"><img src="docs/screens/33-analyste-liste.jpg" alt="2. La demande arrive chez l'analyste risque"></a><br><sub>2. La demande arrive chez l'analyste risque</sub></td></tr>
+<tr><td width="50%" valign="top"><a href="docs/screens/34-analyste-validation.jpg"><img src="docs/screens/34-analyste-validation.jpg" alt="3. Seconde validation"></a><br><sub>3. Seconde validation</sub></td><td width="50%" valign="top"><a href="docs/screens/35-audit-gros-credit.jpg"><img src="docs/screens/35-audit-gros-credit.jpg" alt="4. Audit : dépôt, accord, décision"></a><br><sub>4. Audit : dépôt, accord, décision</sub></td></tr>
+<tr><td width="50%" valign="top"><a href="docs/screens/36-client-notifie.jpg"><img src="docs/screens/36-client-notifie.jpg" alt="5. Le client est notifié"></a><br><sub>5. Le client est notifié</sub></td></tr>
+</table>
 
-**Confirmation avant dépôt**
+### 11.6 Clients, comptes et assistant IA
 
-![Confirmation avant dépôt](docs/screens/05-client-confirmation.jpg)
+<table>
+<tr><td width="50%" valign="top"><a href="docs/screens/15-clients.jpg"><img src="docs/screens/15-clients.jpg" alt="Clients"></a><br><sub>Clients</sub></td><td width="50%" valign="top"><a href="docs/screens/16-nouveau-client.jpg"><img src="docs/screens/16-nouveau-client.jpg" alt="Nouveau client"></a><br><sub>Nouveau client</sub></td></tr>
+<tr><td width="50%" valign="top"><a href="docs/screens/17-comptes.jpg"><img src="docs/screens/17-comptes.jpg" alt="Comptes"></a><br><sub>Comptes</sub></td><td width="50%" valign="top"><a href="docs/screens/18-detail-compte.jpg"><img src="docs/screens/18-detail-compte.jpg" alt="Détail d'un compte"></a><br><sub>Détail d'un compte</sub></td></tr>
+<tr><td width="50%" valign="top"><a href="docs/screens/19-nouveau-compte.jpg"><img src="docs/screens/19-nouveau-compte.jpg" alt="Nouveau compte"></a><br><sub>Nouveau compte</sub></td><td width="50%" valign="top"><a href="docs/screens/20-assistant-ia.jpg"><img src="docs/screens/20-assistant-ia.jpg" alt="Assistant IA"></a><br><sub>Assistant IA</sub></td></tr>
+</table>
 
-**Notifications**
+### 11.7 Thème sombre, mobile et supervision
 
-![Notifications](docs/screens/06-client-notifications.jpg)
-
-**Association Telegram par QR code**
-
-![Association Telegram par QR code](docs/screens/07-telegram-association.jpg)
-
-**Chat du bot : récapitulatif avant confirmation**
-
-![Chat du bot : récapitulatif avant confirmation](docs/screens/08-telegram-chat.jpg)
-
-### 11.3 Espace conseiller : crédits
-
-**Accueil du conseiller**
-
-![Accueil du conseiller](docs/screens/09-conseiller-accueil.jpg)
-
-**Tableau de bord**
-
-![Tableau de bord](docs/screens/10-conseiller-tableau-de-bord.jpg)
-
-**Demandes de crédit**
-
-![Demandes de crédit](docs/screens/11-conseiller-demandes.jpg)
-
-**Traitement d'une demande**
-
-![Traitement d'une demande](docs/screens/12-conseiller-decision.jpg)
-
-**Historique d'audit**
-
-![Historique d'audit](docs/screens/13-conseiller-historique-audit.jpg)
-
-**Nouvelle demande reçue en temps réel**
-
-![Nouvelle demande reçue en temps réel](docs/screens/14-temps-reel.jpg)
-
-### 11.4 Espace conseiller : clients et comptes
-
-**Clients**
-
-![Clients](docs/screens/15-clients.jpg)
-
-**Nouveau client**
-
-![Nouveau client](docs/screens/16-nouveau-client.jpg)
-
-**Comptes bancaires**
-
-![Comptes bancaires](docs/screens/17-comptes.jpg)
-
-**Détail d'un compte**
-
-![Détail d'un compte](docs/screens/18-detail-compte.jpg)
-
-**Nouveau compte**
-
-![Nouveau compte](docs/screens/19-nouveau-compte.jpg)
-
-### 11.5 Assistant IA, thème sombre, mobile, supervision
-
-**Assistant IA (conseiller)**
-
-![Assistant IA (conseiller)](docs/screens/20-assistant-ia.jpg)
-
-**Mode sombre**
-
-![Mode sombre](docs/screens/21-mode-sombre.jpg)
-
-**Affichage mobile**
-
-![Affichage mobile](docs/screens/22-mobile-client.jpg)
-
-**Services enregistrés dans Eureka**
-
-![Services enregistrés dans Eureka](docs/screens/23-eureka.jpg)
-
-### 11.6 Ouverture de compte
-
-**Connexion avec lien d'inscription**
-
-![Connexion avec inscription](docs/screens/24-connexion-inscription.jpg)
-
-**Inscription**
-
-![Inscription](docs/screens/25-inscription.jpg)
-
-**Dossier à compléter**
-
-![Dossier](docs/screens/26-dossier.jpg)
-
-**Dossier en attente**
-
-![Dossier en attente](docs/screens/27-dossier-en-attente.jpg)
-
-**Agent conformité : liste des dossiers**
-
-![Liste des dossiers](docs/screens/28-admin-dossiers.jpg)
-
-**Agent conformité : examen du dossier et de la pièce (carte fictive)**
-
-![Examen d'un dossier](docs/screens/29-admin-examen.jpg)
-
-**Dossier refusé, avec le motif**
-
-![Dossier refusé](docs/screens/30-dossier-refuse.jpg)
-
-**Compte validé : espace client ouvert**
-
-![Espace client ouvert](docs/screens/31-nouveau-client.jpg)
-
-### 11.7 Gros crédit : quatre yeux
-
-**Conseiller : son accord doit être confirmé**
-
-![Gros crédit, conseiller](docs/screens/32-conseiller-gros-credit.jpg)
-
-**Analyste risque : demandes à valider**
-
-![Gros crédit, liste de l'analyste](docs/screens/33-analyste-liste.jpg)
-
-**Analyste risque : seconde validation**
-
-![Gros crédit, validation](docs/screens/34-analyste-validation.jpg)
+<table>
+<tr><td width="33%" valign="top"><a href="docs/screens/21-mode-sombre.jpg"><img src="docs/screens/21-mode-sombre.jpg" alt="Thème sombre"></a><br><sub>Thème sombre</sub></td><td width="33%" valign="top"><a href="docs/screens/22-mobile-client.jpg"><img src="docs/screens/22-mobile-client.jpg" alt="Affichage mobile"></a><br><sub>Affichage mobile</sub></td><td width="33%" valign="top"><a href="docs/screens/23-eureka.jpg"><img src="docs/screens/23-eureka.jpg" alt="Registre Eureka"></a><br><sub>Registre Eureka</sub></td></tr>
+</table>
 
 ### Design
 
