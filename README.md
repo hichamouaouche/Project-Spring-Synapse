@@ -145,6 +145,17 @@ Les conteneurs applicatifs utilisent le réseau de l'hôte (`network_mode: host`
 `start-all.sh` : les ports sont les mêmes. Compter environ 2 à 3 minutes de démarrage sur une machine de 7 Go ; le bot peut redémarrer
 quelques fois tant que les serveurs MCP ne répondent pas.
 
+### Installation existante (volume PostgreSQL déjà créé)
+
+`infra/postgres/init.sql` ne s'exécute que sur un volume vide. Si vous aviez déjà lancé une version précédente, créez les trois nouvelles bases, sinon Keycloak ne démarre pas :
+
+```bash
+docker compose up -d postgres
+for db in customer_db ebank_db keycloak_db; do docker exec ebank-postgres psql -U ebank -d postgres -c "CREATE DATABASE $db"; done
+```
+
+Autre possibilité : `docker compose down -v` puis relancer (**toutes les données sont effacées**).
+
 ## 4. Configuration de Kafka
 
 Broker unique en mode **KRaft** (sans ZooKeeper), défini dans [docker-compose.yml](docker-compose.yml), accessible sur `localhost:9092`.
