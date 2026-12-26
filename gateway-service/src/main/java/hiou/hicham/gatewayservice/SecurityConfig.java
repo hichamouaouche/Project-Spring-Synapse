@@ -45,7 +45,8 @@ public class SecurityConfig {
                         // Clients, comptes et assistant IA (qui dispose des outils clients/comptes) : reserves aux conseillers
                         .pathMatchers("/CUSTOMER-SERVICE/**", "/EBANK-SERVICE/**", "/EBANK-BOT/**").hasRole("CONSEILLER")
                         // Credits, notifications, audit : reserves aux roles metier (l'inscription etant libre, "authentifie" ne suffit pas)
-                        .pathMatchers("/CREDIT-SERVICE/**", "/NOTIFICATION-SERVICE/**", "/AUDIT-SERVICE/**").hasAnyRole("CLIENT", "CONSEILLER")
+                        .pathMatchers("/CREDIT-SERVICE/**", "/AUDIT-SERVICE/**").hasAnyRole("CLIENT", "CONSEILLER", "ANALYSTE")
+                        .pathMatchers("/NOTIFICATION-SERVICE/**").hasAnyRole("CLIENT", "CONSEILLER")
                         .anyExchange().denyAll())
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(jwtConverter())))
                 .build();

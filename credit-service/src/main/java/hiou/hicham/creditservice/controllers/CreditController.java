@@ -19,8 +19,10 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/credits")
@@ -36,7 +38,7 @@ public class CreditController {
 
     /** Abonnement temps reel : un conseiller recoit toutes les demandes, un client seulement les siennes. */
     @GetMapping(path = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    @PreAuthorize("hasAnyRole('CLIENT', 'CONSEILLER')")
+    @PreAuthorize("hasAnyRole('CLIENT', 'CONSEILLER', 'ANALYSTE')")
     public SseEmitter stream(Authentication auth) {
         return stream.subscribe(CurrentUser.from(auth));
     }
@@ -47,17 +49,17 @@ public class CreditController {
     @PreAuthorize("hasRole('CLIENT')")
     public CreditRequest submit(@Valid @RequestBody SubmitCreditDto dto, Authentication auth) {
         CurrentUser u = CurrentUser.from(auth);
-        return service.submit(u.id(), u.name(), dto.amount(), dto.durationMonths(), Channel.ANGULAR);
+        return service.submit(u.id(), u.name(), dto.amount(), dto.durationMonths(), Channel.ANGULAR).forCustomer();
     }
 
     @GetMapping("/me")
     @PreAuthorize("hasRole('CLIENT')")
     public List<CreditRequest> mine(Authentication auth) {
-        return service.mine(CurrentUser.from(auth).id());
+        return service.mine(CurrentUser.from(auth).id()).stream().map(CreditRequest::forCustomer).toList();
     }
 
     @GetMapping
-    @PreAuthorize("hasRole('CONSEILLER')")
+    @PreAuthorize("hasAnyRole('CONSEILLER', 'ANALYSTE')")
     public List<CreditRequest> all(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
@@ -73,21 +75,29 @@ public class CreditController {
         return service.stats(from, to);
     }
 
+    /** Seuil des "quatre yeux", pour que l'ecran annonce la seconde validation. */
+    @GetMapping("/policy")
+    @PreAuthorize("hasAnyRole('CONSEILLER', 'ANALYSTE')")
+    public Map<String, BigDecimal> policy() {
+        return Map.of("secondApprovalThreshold", service.secondApprovalThreshold());
+    }
+
     /** Un client ne peut lire que ses propres demandes ; un conseiller les lit toutes. */
     @GetMapping("/{reference}")
-    @PreAuthorize("hasAnyRole('CLIENT', 'CONSEILLER')")
+    @PreAuthorize("hasAnyRole('CLIENT', 'CONSEILLER', 'ANALYSTE')")
     public CreditRequest get(@PathVariable String reference, Authentication auth) {
         CurrentUser u = CurrentUser.from(auth);
         CreditRequest r = service.get(reference);
-        if (!u.advisor() && !r.getCustomerId().equals(u.id())) {
+        if (u.staff()) return r;
+        if (!r.getCustomerId().equals(u.id())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cette demande ne vous appartient pas");
         }
-        return r;
+        return r.forCustomer();
     }
 
     @PutMapping("/{reference}/decision")
-    @PreAuthorize("hasRole('CONSEILLER')")
+    @PreAuthorize("hasAnyRole('CONSEILLER', 'ANALYSTE')")
     public CreditRequest decide(@PathVariable String reference, @Valid @RequestBody DecisionDto dto, Authentication auth) {
-        return service.decide(reference, dto.decision(), dto.reason(), CurrentUser.from(auth).name());
+        return service.decide(reference, dto.decision(), dto.reason(), CurrentUser.from(auth));
     }
 }

@@ -26,7 +26,7 @@ public class AuditListener {
         this.json = json;
     }
 
-    @KafkaListener(topics = {"${ebank.kafka.topic.created}", "${ebank.kafka.topic.decided}"})
+    @KafkaListener(topics = {"${ebank.kafka.topic.created}", "${ebank.kafka.topic.decided}", "${ebank.kafka.topic.advised}"})
     public void onEvent(String payload) {
         CreditEvent e;
         try {

@@ -12,7 +12,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/audit")
-@PreAuthorize("hasRole('CONSEILLER')")
+@PreAuthorize("hasAnyRole('CONSEILLER', 'ANALYSTE')")
 public class AuditController {
 
     private final AuditRepository repository;

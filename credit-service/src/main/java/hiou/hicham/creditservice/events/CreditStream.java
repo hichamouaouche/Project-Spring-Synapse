@@ -26,13 +26,13 @@ public class CreditStream {
 
     private static final Logger log = LoggerFactory.getLogger(CreditStream.class);
 
-    private record Subscriber(SseEmitter emitter, String userId, boolean advisor) { }
+    private record Subscriber(SseEmitter emitter, String userId, boolean staff) { }
 
     private final Set<Subscriber> subscribers = ConcurrentHashMap.newKeySet();
 
     public SseEmitter subscribe(CurrentUser user) {
         SseEmitter emitter = new SseEmitter(0L); // pas d'expiration : le client se reconnecte si le lien tombe
-        Subscriber sub = new Subscriber(emitter, user.id(), user.advisor());
+        Subscriber sub = new Subscriber(emitter, user.id(), user.staff());
         subscribers.add(sub);
         Runnable cleanup = () -> subscribers.remove(sub);
         emitter.onCompletion(cleanup);
@@ -57,14 +57,26 @@ public class CreditStream {
         broadcast("credit-decided", e.request());
     }
 
+    /** Premiere validation d'un gros credit : information interne, jamais envoyee au client. */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onAdvised(CreditEventPublisher.CreditAdvised e) {
+        for (Subscriber s : subscribers) {
+            if (s.staff()) send(s, "credit-advised", e.request());
+        }
+    }
+
     private void broadcast(String name, CreditRequest r) {
         for (Subscriber s : subscribers) {
-            if (!s.advisor() && !s.userId().equals(r.getCustomerId())) continue;
-            try {
-                s.emitter().send(SseEmitter.event().name(name).data(r, MediaType.APPLICATION_JSON));
-            } catch (IOException | IllegalStateException ex) {
-                subscribers.remove(s);
-            }
+            if (s.staff()) send(s, name, r);
+            else if (s.userId().equals(r.getCustomerId())) send(s, name, r.forCustomer());
+        }
+    }
+
+    private void send(Subscriber s, String name, CreditRequest r) {
+        try {
+            s.emitter().send(SseEmitter.event().name(name).data(r, MediaType.APPLICATION_JSON));
+        } catch (IOException | IllegalStateException ex) {
+            subscribers.remove(s);
         }
     }
 

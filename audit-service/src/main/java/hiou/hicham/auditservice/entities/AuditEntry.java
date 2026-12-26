@@ -17,7 +17,7 @@ public class AuditEntry {
     private UUID eventId;
     @Column(nullable = false)
     private String reference;
-    /** CREDIT_CREATED ou CREDIT_DECIDED. */
+    /** CREDIT_CREATED, CREDIT_ADVISED (accord du conseiller) ou CREDIT_DECIDED. */
     @Column(nullable = false)
     private String type;
     private String customerId;

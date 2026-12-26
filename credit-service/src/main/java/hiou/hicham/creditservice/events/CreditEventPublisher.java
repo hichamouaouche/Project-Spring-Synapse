@@ -25,19 +25,23 @@ public class CreditEventPublisher {
 
     public record CreditCreated(CreditRequest request) { }
     public record CreditDecided(CreditRequest request) { }
+    public record CreditAdvised(CreditRequest request) { }
 
     private final KafkaTemplate<String, String> kafka;
     private final JsonMapper json;
     private final String createdTopic;
     private final String decidedTopic;
+    private final String advisedTopic;
 
     public CreditEventPublisher(KafkaTemplate<String, String> kafka, JsonMapper json,
                                 @Value("${ebank.kafka.topic.created}") String createdTopic,
-                                @Value("${ebank.kafka.topic.decided}") String decidedTopic) {
+                                @Value("${ebank.kafka.topic.decided}") String decidedTopic,
+                                @Value("${ebank.kafka.topic.advised}") String advisedTopic) {
         this.kafka = kafka;
         this.json = json;
         this.createdTopic = createdTopic;
         this.decidedTopic = decidedTopic;
+        this.advisedTopic = advisedTopic;
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
@@ -48,6 +52,15 @@ public class CreditEventPublisher {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onDecided(CreditDecided e) {
         send(decidedTopic, toEvent("CREDIT_DECIDED", e.request(), e.request().getDecidedAt()));
+    }
+
+    /** Journalise par audit-service seulement : le client n'est pas notifie d'une validation intermediaire. */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onAdvised(CreditAdvised e) {
+        CreditRequest r = e.request();
+        send(advisedTopic, new CreditEvent(UUID.randomUUID(), "CREDIT_ADVISED", r.getReference(), r.getCustomerId(),
+                r.getCustomerName(), r.getAmount(), r.getDurationMonths(), r.getChannel().name(), r.getStatus().name(),
+                r.getFirstApprovalComment(), r.getFirstApprovedBy(), r.getSubmittedAt(), null, r.getFirstApprovedAt()));
     }
 
     private CreditEvent toEvent(String type, CreditRequest r, Instant occurredAt) {

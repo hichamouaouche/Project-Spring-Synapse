@@ -18,4 +18,9 @@ public class KafkaTopicsConfig {
     NewTopic creditDecidedTopic(@Value("${ebank.kafka.topic.decided}") String name) {
         return TopicBuilder.name(name).partitions(3).replicas(1).build();
     }
+
+    @Bean
+    NewTopic creditAdvisedTopic(@Value("${ebank.kafka.topic.advised}") String name) {
+        return TopicBuilder.name(name).partitions(3).replicas(1).build();
+    }
 }

@@ -44,6 +44,13 @@ public class CreditRequest {
 
     private String decidedBy;
 
+    /** Gros crédit ("quatre yeux") : accord du conseiller, la demande restant PENDING jusqu'à l'analyste risque. */
+    private String firstApprovedById;
+    private String firstApprovedBy;
+    private Instant firstApprovedAt;
+    @Column(length = 1000)
+    private String firstApprovalComment;
+
     @Column(nullable = false, updatable = false)
     private Instant submittedAt;
 
@@ -78,4 +85,22 @@ public class CreditRequest {
     public Instant getDecidedAt() { return decidedAt; }
     public void setDecidedAt(Instant decidedAt) { this.decidedAt = decidedAt; }
     public Long getVersion() { return version; }
+    public String getFirstApprovedById() { return firstApprovedById; }
+    public void setFirstApprovedById(String id) { this.firstApprovedById = id; }
+    public String getFirstApprovedBy() { return firstApprovedBy; }
+    public void setFirstApprovedBy(String name) { this.firstApprovedBy = name; }
+    public Instant getFirstApprovedAt() { return firstApprovedAt; }
+    public void setFirstApprovedAt(Instant at) { this.firstApprovedAt = at; }
+    public String getFirstApprovalComment() { return firstApprovalComment; }
+    public void setFirstApprovalComment(String comment) { this.firstApprovalComment = comment; }
+
+    /** Copie destinée au client : la validation interne en cours ne lui est pas communiquée. */
+    public CreditRequest forCustomer() {
+        CreditRequest c = new CreditRequest();
+        c.id = id; c.reference = reference; c.customerId = customerId; c.customerName = customerName;
+        c.amount = amount; c.durationMonths = durationMonths; c.status = status; c.channel = channel;
+        c.decisionReason = decisionReason; c.decidedBy = decidedBy; c.submittedAt = submittedAt;
+        c.decidedAt = decidedAt; c.version = version;
+        return c;
+    }
 }

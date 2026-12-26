@@ -6,6 +6,8 @@ import hiou.hicham.creditservice.entities.CreditRequest;
 import hiou.hicham.creditservice.entities.CreditStatus;
 import hiou.hicham.creditservice.events.CreditEventPublisher;
 import hiou.hicham.creditservice.repository.CreditRequestRepository;
+import hiou.hicham.creditservice.security.CurrentUser;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -32,9 +34,18 @@ public class CreditService {
     private final CreditRequestRepository repository;
     private final ApplicationEventPublisher events;
 
-    public CreditService(CreditRequestRepository repository, ApplicationEventPublisher events) {
+    /** A partir de ce montant, l'accord du conseiller doit etre confirme par un analyste risque. */
+    private final BigDecimal secondApprovalThreshold;
+
+    public CreditService(CreditRequestRepository repository, ApplicationEventPublisher events,
+                         @Value("${ebank.credit.second-approval-threshold:100000}") BigDecimal secondApprovalThreshold) {
         this.repository = repository;
         this.events = events;
+        this.secondApprovalThreshold = secondApprovalThreshold;
+    }
+
+    public BigDecimal secondApprovalThreshold() {
+        return secondApprovalThreshold;
     }
 
     /** Enregistre une demande PENDING pour l'identite verifiee fournie. */
@@ -62,8 +73,13 @@ public class CreditService {
         return r;
     }
 
+    /**
+     * Decision avec "quatre yeux" : sous le seuil, le conseiller decide seul. A partir du seuil, son accord
+     * n'est qu'une premiere validation ; un analyste risque, forcement une autre personne, rend la decision.
+     * Un refus du conseiller reste definitif.
+     */
     @Transactional
-    public CreditRequest decide(String reference, CreditStatus decision, String reason, String advisorName) {
+    public CreditRequest decide(String reference, CreditStatus decision, String reason, CurrentUser actor) {
         if (decision != CreditStatus.ACCEPTED && decision != CreditStatus.REFUSED) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La decision doit etre ACCEPTED ou REFUSED");
         }
@@ -74,9 +90,31 @@ public class CreditService {
         if (r.getStatus() != CreditStatus.PENDING) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Cette demande a deja ete traitee (" + r.getStatus() + ")");
         }
+        String comment = reason == null || reason.isBlank() ? null : reason.trim();
+        if (r.getFirstApprovedById() != null) {
+            if (!actor.analyst()) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Cette demande attend la validation de l'analyste risque");
+            }
+            if (actor.id().equals(r.getFirstApprovedById())) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "La seconde validation doit venir d'une autre personne");
+            }
+        } else {
+            if (!actor.advisor()) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Cette demande doit d'abord etre examinee par un conseiller");
+            }
+            if (decision == CreditStatus.ACCEPTED && r.getAmount().compareTo(secondApprovalThreshold) >= 0) {
+                r.setFirstApprovedById(actor.id());
+                r.setFirstApprovedBy(actor.name());
+                r.setFirstApprovedAt(Instant.now());
+                r.setFirstApprovalComment(comment);
+                repository.save(r);
+                events.publishEvent(new CreditEventPublisher.CreditAdvised(r));
+                return r;
+            }
+        }
         r.setStatus(decision);
-        r.setDecisionReason(reason == null || reason.isBlank() ? null : reason.trim());
-        r.setDecidedBy(advisorName);
+        r.setDecisionReason(comment);
+        r.setDecidedBy(actor.name());
         r.setDecidedAt(Instant.now());
         repository.save(r);
         events.publishEvent(new CreditEventPublisher.CreditDecided(r));
