@@ -2,7 +2,8 @@
 
 Projet de groupe, module **Systèmes Distribués et DevOps** (Master SDIA, ENSET Mohammedia), encadré par Pr. Mohamed YOUSSFI.
 Il complète l'application E-Bank (voir le rapport initial : [docs/rapport-ebank-v1.md](docs/rapport-ebank-v1.md)) avec un parcours
-de demande de crédit : dépôt par le client, décision du conseiller, notifications et journal d'audit.
+de demande de crédit : dépôt par le client, décision du conseiller, notifications et journal d'audit,
+et avec une **ouverture de compte en ligne** validée par un administrateur.
 
 [![CI/CD](https://github.com/hichamouaouche/Project-Spring-Synapse/actions/workflows/ci.yml/badge.svg)](https://github.com/hichamouaouche/Project-Spring-Synapse/actions/workflows/ci.yml)
 
@@ -12,9 +13,9 @@ Angular 22, Docker, Docker Compose, GitHub Actions.
 ## Sommaire
 
 1. [Architecture](#1-architecture) · 2. [Prérequis](#2-prérequis) · 3. [Lancement](#3-lancement) · 4. [Kafka](#4-configuration-de-kafka)
-5. [Comptes](#5-comptes-de-démonstration-keycloak-realm-ebank) · 6. [API et temps réel](#6-api-via-la-gateway-httplocalhost9999) · 7. [Sécurité](#7-sécurité)
+5. [Comptes](#5-comptes-de-démonstration-keycloak-realm-ebank) · [Ouverture de compte](#ouverture-de-compte-inscription-et-validation) · 6. [API et temps réel](#6-api-via-la-gateway-httplocalhost9999) · 7. [Sécurité](#7-sécurité)
 8. [Scénarios](#8-scénarios-à-tester) · 9. [Telegram](#9-parcours-telegram-mcp) · 10. [Audit](#10-extension-choisie--journal-daudit)
-11. [Captures d'écran](#11-captures-décran) · 12. [Structure](#12-structure-du-dépôt) · 13. [DevOps et CI/CD](#13-devops-et-cicd) · 14. [Tests](#14-tests)
+11. [Captures d'écran](#11-captures-décran) · 12. [Structure](#12-structure-du-dépôt) · 13. [DevOps et CI/CD](#13-devops-et-cicd) · 14. [Tests](#14-tests) · [Azure](#15-déploiement-sur-azure-à-préparer)
 
 ## 1. Architecture
 
@@ -81,8 +82,8 @@ Les deux parcours de dépôt aboutissent au **même** `credit-service` :
 
 | Composant | Rôle |
 |---|---|
-| **Keycloak** | Authentification (OpenID Connect, Authorization Code + PKCE), rôles `CLIENT` / `CONSEILLER`, et compte de service `ebank-bot` (rôle `BOT`) pour l'appel MCP. |
-| **Gateway** | Point d'entrée unique, rejette toute requête sans JWT valide, réserve clients/comptes aux conseillers, **bloque `/mcp`**. |
+| **Keycloak** | Authentification (OpenID Connect, Authorization Code + PKCE), rôles `CLIENT` / `CONSEILLER` / `ADMIN`, inscription en ligne, et compte de service `ebank-bot` (rôle `BOT`) pour l'appel MCP. |
+| **Gateway** | Point d'entrée unique, rejette toute requête sans JWT valide, réserve clients/comptes aux conseillers et la validation des dossiers à l'administrateur, **bloque `/mcp`**. |
 | **credit-service** | Demandes de crédit, base propre, API REST, publication des événements Kafka, association Telegram et **outils MCP** (`/mcp`, réservé au rôle `BOT`). |
 | **ebank-bot** | Chatbot : conversation Telegram de dépôt (machine à états, appelle l'outil MCP après confirmation) et assistant IA pour les conseillers. |
 | **notification-service** | Consomme `credit.decided`, crée une notification par événement (idempotent). |
@@ -150,7 +151,7 @@ Broker unique en mode **KRaft** (sans ZooKeeper), défini dans [docker-compose.y
 
 | Élément | Valeur |
 |---|---|
-| Topics | `credit.created`, `credit.decided` (créés automatiquement par `credit-service`, 3 partitions) |
+| Topics | `credit.created`, `credit.decided` (créés automatiquement par `credit-service`, 3 partitions) ; `customer.approved` (ouverture de compte : `customer-service` publie, `ebank-service` consomme) |
 | Clé du message | **référence de la demande** : les événements d'une même demande restent ordonnés |
 | Contenu | JSON avec un `eventId` (UUID unique), `type`, `reference`, `customerId`, `amount`, `status`, `decisionReason`, dates… |
 | Publication | **après le commit** en base (`@TransactionalEventListener(AFTER_COMMIT)`) : jamais d'événement pour une demande non enregistrée |
@@ -175,9 +176,36 @@ docker exec ebank-kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-ser
 | `hajar` | `hajar123` | CLIENT (Hajar Rammache) |
 | `youssef` | `youssef123` | CLIENT (Youssef Gouttai) |
 | `conseiller1` | `conseiller1123` | CONSEILLER (Karim Alaoui) |
+| `admin1` | `admin1123` | ADMIN (Nadia Bennani) : validation des nouveaux dossiers |
 
 Console d'administration Keycloak : http://localhost:8180 (`admin` / `admin`). Le realm est importé automatiquement depuis
 [infra/keycloak/ebank-realm.json](infra/keycloak/ebank-realm.json). Ces comptes sont des **données fictives de démonstration**.
+
+### Ouverture de compte (inscription et validation)
+
+Le principe suit le parcours « connaître son client » des banques : créer un accès ne donne aucun droit, c'est la validation humaine du dossier qui ouvre le compte.
+
+```mermaid
+sequenceDiagram
+    actor P as Prospect
+    participant K as Keycloak
+    participant C as customer-service
+    actor A as Administrateur
+    participant E as ebank-service
+    P->>K: inscription (identifiant, e-mail, mot de passe)
+    Note over P,K: connecté, mais sans aucun rôle
+    P->>C: dépôt du dossier (CIN, naissance, téléphone, adresse)
+    A->>C: accepte, ou refuse avec un motif
+    C->>C: crée le client
+    C->>K: attribue le rôle CLIENT
+    C-->>E: événement Kafka customer.approved
+    E->>E: ouvre un compte courant à solde nul
+    Note over P: l'espace client s'ouvre sans reconnexion
+```
+
+Règles appliquées : demandeur majeur, un seul dossier par utilisateur, CIN unique, motif obligatoire en cas de refus (le demandeur peut corriger et renvoyer),
+décision enregistrée avec son auteur et sa date. Si Keycloak est indisponible, l'acceptation est annulée. La protection contre les essais répétés de mot de passe est activée.
+La vérification de l'adresse e-mail n'est pas activée (elle demande un serveur SMTP).
 
 ## 6. API (via la Gateway `http://localhost:9999`)
 
@@ -191,6 +219,9 @@ Console d'administration Keycloak : http://localhost:8180 (`admin` / `admin`). L
 | GET | `/CREDIT-SERVICE/credits/stats?from=&to=` | CONSEILLER : compteurs + délai moyen |
 | GET | `/NOTIFICATION-SERVICE/notifications/me` | CLIENT : ses notifications |
 | GET | `/AUDIT-SERVICE/audit/{ref}` | CONSEILLER : historique d'une demande |
+| GET, POST | `/CUSTOMER-SERVICE/onboarding/me` | utilisateur connecté : son dossier d'ouverture de compte |
+| GET | `/CUSTOMER-SERVICE/onboarding/admin/applications` | ADMIN : liste des dossiers |
+| PUT | `/CUSTOMER-SERVICE/onboarding/admin/applications/{id}/decision` | ADMIN : `approved`, `reason` |
 
 ### Mise à jour en temps réel
 
@@ -205,8 +236,8 @@ L'événement est diffusé après le commit en base. Le jeton Keycloak est envoy
 
 ## 7. Sécurité
 
-- **Gateway** : resource server OAuth2, `401` sans jeton valide ; `/CUSTOMER-SERVICE/**` et `/EBANK-SERVICE/**` réservés au rôle CONSEILLER ; `/*/mcp` jamais exposé.
-- **Chaque service** (credit, notification, audit) revalide le JWT et applique ses droits avec `@PreAuthorize` : la sécurité ne dépend pas uniquement de la Gateway.
+- **Gateway** : resource server OAuth2, `401` sans jeton valide ; `/CUSTOMER-SERVICE/**` et `/EBANK-SERVICE/**` réservés au rôle CONSEILLER, sauf `/CUSTOMER-SERVICE/onboarding/**` (utilisateur connecté, routes `admin` réservées au rôle ADMIN) ; `/*/mcp` jamais exposé ; toute route non déclarée est refusée. Un utilisateur inscrit mais non validé n'accède ni aux crédits, ni aux notifications, ni aux clients.
+- **Chaque service** (credit, notification, audit, et l'ouverture de compte de `customer-service`) revalide le JWT et applique ses droits avec `@PreAuthorize` : la sécurité ne dépend pas uniquement de la Gateway.
 - **Identité** : le propriétaire d'une demande est le `sub` du JWT (canal Angular) ou le client associé au compte Telegram (canal Telegram). Il n'est jamais lu dans le corps d'une requête ni fourni par le bot ou le LLM.
 - **Endpoint MCP** : `/mcp` de `credit-service` exige le rôle `BOT` (compte de service Keycloak `ebank-bot`, flux `client_credentials`). Sans jeton : 401 ; jeton d'un client ou d'un conseiller : 403 ; la Gateway ne l'expose pas.
 - **Assistant IA** : il dispose des outils clients/comptes de la banque, donc `/EBANK-BOT/**` est réservé aux conseillers. Les outils de dépôt (`telegram_*`) sont **masqués au LLM** (`McpToolFilter`) : seul le code Java du bot les appelle, après confirmation.
@@ -215,7 +246,9 @@ L'événement est diffusé après le commit en base. Le jeton Keycloak est envoy
 Limites connues :
 - Le bot **Discord** (code du projet précédent) utilise toujours l'agent IA avec les outils clients/comptes et n'est pas authentifié : ne l'activer qu'en environnement de démonstration.
 - Le secret du compte de service (`ebank-bot-secret-demo`) est un secret de démonstration à changer hors démo.
-- `customer-service` et `ebank-service` (existants) ne valident pas eux-mêmes le JWT ; ils sont protégés par la Gateway et leur endpoint `/mcp` sert uniquement à l'agent IA en réseau interne.
+- Hors ouverture de compte, `customer-service` et `ebank-service` (existants) ne valident pas eux-mêmes le JWT ; ils sont protégés par la Gateway : leurs ports ne doivent pas être exposés.
+- Le secret `ebank-onboarding-secret-demo` (compte de service qui attribue le rôle CLIENT, droit `manage-users`) est un secret de démonstration à remplacer hors démo.
+- La politique de mot de passe (7 caractères, 1 chiffre) est alignée sur les comptes de démonstration : à renforcer avant une mise en ligne.
 
 ## 8. Scénarios à tester
 
@@ -394,6 +427,40 @@ Les données affichées sont fictives (comptes de démonstration).
 
 ![Services enregistrés dans Eureka](docs/screens/23-eureka.jpg)
 
+### 11.6 Ouverture de compte
+
+**Connexion avec lien d'inscription**
+
+![Connexion avec inscription](docs/screens/24-connexion-inscription.jpg)
+
+**Inscription**
+
+![Inscription](docs/screens/25-inscription.jpg)
+
+**Dossier à compléter**
+
+![Dossier](docs/screens/26-dossier.jpg)
+
+**Dossier en attente**
+
+![Dossier en attente](docs/screens/27-dossier-en-attente.jpg)
+
+**Administrateur : liste des dossiers**
+
+![Liste des dossiers](docs/screens/28-admin-dossiers.jpg)
+
+**Administrateur : examen d'un dossier**
+
+![Examen d'un dossier](docs/screens/29-admin-examen.jpg)
+
+**Dossier refusé, avec le motif**
+
+![Dossier refusé](docs/screens/30-dossier-refuse.jpg)
+
+**Compte validé : espace client ouvert**
+
+![Espace client ouvert](docs/screens/31-nouveau-client.jpg)
+
 ### Design
 
 Interface réalisée sans ressource externe : barre latérale claire par rôle, recherche rapide en haut (référence ou client), polices IBM Plex Sans
@@ -462,11 +529,26 @@ Il n'y a pas de serveur cible : le pipeline livre des images, il ne les déploie
 | notification-service | 3 | idempotence, événement incomplet |
 | audit-service | 3 | journalisation unique, message illisible |
 | ebank-bot | 13 | conversation de dépôt, démarrage sans clés ni serveurs externes |
-| discovery, gateway, customer, ebank | 1 chacun | démarrage du contexte |
-| angular-front | 7 | menus et accès par rôle, composants |
+| customer-service | 6 | majorité, dossier unique, motif de refus, décision unique, attribution du rôle |
+| discovery, gateway, ebank | 1 chacun | démarrage du contexte |
+| angular-front | 8 | menus et accès par rôle, composants |
 
 ```bash
 mvn -f credit-service/pom.xml verify          # idem pour chaque service
 cd angular-front && npm ci && npx ng test --watch=false
 ./scripts/test-scenarios.sh                   # 23 vérifications de bout en bout (application démarrée)
 ```
+
+## 15. Déploiement sur Azure (à préparer)
+
+L'application n'est **pas encore accessible à distance** : les adresses sont en `localhost`. L'option la plus simple est une machine virtuelle Linux avec Docker Compose,
+derrière un proxy HTTPS. Avant de l'ouvrir sur Internet :
+
+1. N'exposer que les ports 80/443 (SSH limité à votre adresse) ; bases, Kafka, Eureka et microservices restent internes.
+2. Supprimer les comptes de démonstration et leur liste sur la page de connexion.
+3. Remplacer `admin` / `admin`, les mots de passe des bases et les secrets de démonstration.
+4. Lancer Keycloak en mode production avec TLS, restreindre les URI de redirection et les origines CORS, désactiver le flux « password ».
+5. Renseigner les adresses publiques dans `angular-front/public/config.js` et dans la configuration des services (émetteur des jetons).
+6. Configurer un SMTP (vérification de l'e-mail, mot de passe oublié) et des sauvegardes.
+
+Un même jeton de bot Telegram ne peut pas être interrogé à la fois par l'instance locale et par celle d'Azure.
