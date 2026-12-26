@@ -23,15 +23,20 @@ Il complète une première version de l'application ([rapport initial](docs/rapp
 
 ## Vidéos de démonstration
 
-Vidéos sous-titrées, sans voix, enregistrées sur l'application avec des données fictives.
+Les deux vidéos se lisent ci-dessous (animations sans son, sous-titrées). Un clic ouvre le fichier MP4, plus net, avec pause et avance rapide.
+Elles ont été enregistrées sur l'application avec des données fictives.
 
-**Démo en direct** : la cliente et le conseiller côte à côte, sans recharger la page (aperçu accéléré, [vidéo complète, 53 s](docs/demo/ebank-demo-live.mp4)).
+### Vidéo 1 : tous les scénarios (3 min 40)
+
+Ouverture de compte, conformité, petit et gros crédit, Telegram, audit, tableau de bord et assistant IA. [Ouvrir le MP4](docs/demo/ebank-demo-scenarios.mp4)
+
+[![Vidéo des scénarios](docs/demo/apercu-scenarios.gif)](docs/demo/ebank-demo-scenarios.mp4)
+
+### Vidéo 2 : démo en direct (53 s)
+
+La cliente et le conseiller côte à côte : chaque action apparaît chez l'autre sans recharger la page. [Ouvrir le MP4](docs/demo/ebank-demo-live.mp4)
 
 [![Démo en direct : cliente et conseiller](docs/demo/apercu-live.gif)](docs/demo/ebank-demo-live.mp4)
-
-**Tous les scénarios (3 min 40)** : ouverture de compte, conformité, petit et gros crédit, Telegram, audit, tableau de bord et assistant IA.
-
-[![Vidéo des scénarios](docs/demo/affiche-scenarios.jpg)](docs/demo/ebank-demo-scenarios.mp4)
 
 ## Fonctionnalités par rôle
 
