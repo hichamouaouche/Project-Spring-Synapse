@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="docs/logos/enset.png" alt="ENSET Mohammedia" width="380">
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="docs/logos/uh2c.png" alt="Université Hassan II de Casablanca" width="170">
+</p>
+
 # E-Bank : banque en ligne en microservices
 
 Ouverture de compte, demandes de crédit à double validation, notifications et audit, depuis le web ou Telegram.
@@ -14,6 +20,18 @@ Il complète une première version de l'application ([rapport initial](docs/rapp
 <tr><td width="50%" valign="top"><a href="docs/screens/10-conseiller-tableau-de-bord.jpg"><img src="docs/screens/10-conseiller-tableau-de-bord.jpg" alt="Tableau de bord du conseiller"></a><br><sub>Tableau de bord du conseiller</sub></td><td width="50%" valign="top"><a href="docs/screens/03-client-accueil.jpg"><img src="docs/screens/03-client-accueil.jpg" alt="Espace client"></a><br><sub>Espace client</sub></td></tr>
 <tr><td width="50%" valign="top"><a href="docs/screens/29-admin-examen.jpg"><img src="docs/screens/29-admin-examen.jpg" alt="Contrôle d'un dossier par l'agent conformité"></a><br><sub>Contrôle d'un dossier par l'agent conformité</sub></td><td width="50%" valign="top"><a href="docs/screens/34-analyste-validation.jpg"><img src="docs/screens/34-analyste-validation.jpg" alt="Seconde validation par l'analyste risque"></a><br><sub>Seconde validation par l'analyste risque</sub></td></tr>
 </table>
+
+## Vidéos de démonstration
+
+Vidéos sous-titrées, sans voix, enregistrées sur l'application avec des données fictives.
+
+**Démo en direct** : la cliente et le conseiller côte à côte, sans recharger la page (aperçu accéléré, [vidéo complète, 53 s](docs/demo/ebank-demo-live.mp4)).
+
+[![Démo en direct : cliente et conseiller](docs/demo/apercu-live.gif)](docs/demo/ebank-demo-live.mp4)
+
+**Tous les scénarios (3 min 40)** : ouverture de compte, conformité, petit et gros crédit, Telegram, audit, tableau de bord et assistant IA.
+
+[![Vidéo des scénarios](docs/demo/affiche-scenarios.jpg)](docs/demo/ebank-demo-scenarios.mp4)
 
 ## Fonctionnalités par rôle
 
@@ -457,7 +475,7 @@ audit-service/              journal d'audit (extension)
 ebank-bot/                  agent IA (Discord, Telegram)
 angular-front/              application Angular (Keycloak)
 scripts/                    start/stop, scénarios de test, rejeu d'événement
-docs/                       rapport initial, captures d'écran
+docs/                       rapport initial, captures d'écran, vidéos de démonstration, logos
 ```
 
 ## 13. DevOps et CI/CD
