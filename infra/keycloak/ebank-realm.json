@@ -28,7 +28,11 @@
       },
       {
         "name": "ADMIN",
-        "description": "Administrateur : valide les ouvertures de compte"
+        "description": "Agent conformité : valide les ouvertures de compte"
+      },
+      {
+        "name": "ANALYSTE",
+        "description": "Analyste risque : seconde validation des gros crédits"
       }
     ]
   },
@@ -214,6 +218,25 @@
       ],
       "realmRoles": [
         "ADMIN"
+      ]
+    },
+    {
+      "id": "1b6a0c10-000a-4a00-8000-00000000d001",
+      "username": "analyste1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Omar",
+      "lastName": "Tazi",
+      "email": "analyste1@ebank.ma",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "analyste1123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ANALYSTE"
       ]
     },
     {
