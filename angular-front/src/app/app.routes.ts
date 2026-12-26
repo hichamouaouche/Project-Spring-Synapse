@@ -11,11 +11,15 @@ import { Notifications } from './notifications/notifications';
 import { TelegramLink } from './telegram/telegram-link';
 import { AdvisorCredits } from './advisor/advisor-credits';
 import { Dashboard } from './advisor/dashboard';
-import { advisorGuard, clientGuard } from './guards/auth.guard';
+import { adminGuard, advisorGuard, clientGuard, homeGuard, pendingGuard } from './guards/auth.guard';
+import { AccountOpening } from './onboarding/account-opening';
+import { Applications } from './onboarding/applications';
 
 // L'authentification est assurée par Keycloak avant même le chargement du routeur.
 export const routes: Routes = [
-  { path: '', component: Home, title: 'E-Bank | Accueil' },
+  { path: '', component: Home, canActivate: [homeGuard], title: 'E-Bank | Accueil' },
+  { path: 'ouverture-de-compte', component: AccountOpening, canActivate: [pendingGuard], title: 'E-Bank | Ouverture de compte' },
+  { path: 'admin/dossiers', component: Applications, canActivate: [adminGuard], title: 'E-Bank | Dossiers à valider' },
   // Espace client
   { path: 'credits', component: MyCredits, canActivate: [clientGuard], title: 'E-Bank | Mes demandes de crédit' },
   { path: 'notifications', component: Notifications, canActivate: [clientGuard], title: 'E-Bank | Notifications' },

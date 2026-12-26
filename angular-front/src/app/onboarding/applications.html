@@ -1,0 +1,52 @@
+<div class="page-head">
+  <div>
+    <h2>Dossiers d'ouverture de compte</h2>
+    <p>{{ pending() }} en attente de validation.</p>
+  </div>
+</div>
+
+@if (message()) { <div class="alert" [class]="'alert alert-' + message()!.type">{{ message()!.text }}</div> }
+
+@if (selected(); as a) {
+  <div class="card mb-4"><div class="card-body">
+    <div class="d-flex justify-content-between">
+      <h5 class="card-title">{{ a.fullName }}</h5>
+      <button type="button" class="btn-close" aria-label="Fermer" (click)="selected.set(null)"></button>
+    </div>
+    <dl class="row mb-3">
+      <dt class="col-sm-3">CIN</dt><dd class="col-sm-9">{{ a.cin }}</dd>
+      <dt class="col-sm-3">Date de naissance</dt><dd class="col-sm-9">{{ a.birthDate | date: 'dd/MM/yyyy' }}</dd>
+      <dt class="col-sm-3">Téléphone</dt><dd class="col-sm-9">{{ a.phone }}</dd>
+      <dt class="col-sm-3">E-mail</dt><dd class="col-sm-9">{{ a.email }}</dd>
+      <dt class="col-sm-3">Adresse</dt><dd class="col-sm-9">{{ a.address }}</dd>
+    </dl>
+    <label class="form-label" for="reason">Motif (obligatoire en cas de refus)</label>
+    <input id="reason" class="form-control mb-3" [(ngModel)]="reason" maxlength="500" />
+    <button type="button" class="btn btn-success me-2" [disabled]="saving()" (click)="decide(true)"><i class="bi bi-check-lg"></i> Accepter</button>
+    <button type="button" class="btn btn-outline-danger" [disabled]="saving()" (click)="decide(false)"><i class="bi bi-x-lg"></i> Refuser</button>
+  </div></div>
+}
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead class="app-table-head"><tr><th>Demandeur</th><th>E-mail</th><th>Déposé le</th><th>Statut</th><th></th></tr></thead>
+      <tbody>
+        @for (a of items(); track a.id) {
+          <tr>
+            <td class="fw-medium">{{ a.fullName }}</td>
+            <td>{{ a.email }}</td>
+            <td>{{ a.submittedAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td><span class="badge" [class]="'badge ' + badge[a.status]">{{ label[a.status] }}</span></td>
+            <td class="text-end">
+              @if (a.status === 'PENDING') { <button type="button" class="btn btn-sm btn-primary" (click)="open(a)">Examiner</button> }
+              @else { <small class="text-body-secondary">par {{ a.decidedBy }}</small> }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5" class="text-center text-body-secondary py-4">Aucun dossier pour le moment.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -25,7 +25,7 @@ export class App {
   constructor() {
     // Flux temps réel ouvert tant que l'utilisateur est connecté
     effect(() => {
-      if (this.auth.user()) {
+      if (this.auth.isClient() || this.auth.isAdvisor()) {
         this.realtime.start();
         if (this.auth.isClient()) this.notifications.refresh().subscribe({ error: () => undefined });
       } else {

@@ -50,6 +50,16 @@ describe('App', () => {
     expect(text).not.toContain('Clients');
   });
 
+  it('should give a newly registered user only the account opening page', async () => {
+    login({ id: '3', username: 'nouveau', fullName: 'Nouveau Client', role: 'PENDING' });
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Ouverture de compte');
+    expect(text).not.toContain('Mes demandes');
+    expect(text).not.toContain('Tableau de bord');
+  });
+
   it('should show the advisor menu (requests, dashboard, customers)', async () => {
     login({ id: '2', username: 'conseiller1', fullName: 'Karim Alaoui', role: 'CONSEILLER' });
     const fixture = TestBed.createComponent(App);

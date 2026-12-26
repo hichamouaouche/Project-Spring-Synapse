@@ -15,6 +15,11 @@ export class AuthService {
   readonly isAuthenticated = computed(() => this.user() !== null);
   readonly isAdvisor = computed(() => this.user()?.role === 'CONSEILLER');
   readonly isClient = computed(() => this.user()?.role === 'CLIENT');
+  readonly isAdmin = computed(() => this.user()?.role === 'ADMIN');
+  readonly isPending = computed(() => this.user()?.role === 'PENDING');
+  readonly roleLabel = computed(
+    () => ({ CLIENT: 'Client', CONSEILLER: 'Conseiller', ADMIN: 'Administrateur', PENDING: 'Compte en attente' })[this.user()?.role ?? 'PENDING'],
+  );
 
   /** Appelé au démarrage de l'application : redirige vers Keycloak si l'utilisateur n'est pas connecté. */
   async init(): Promise<void> {
@@ -36,6 +41,12 @@ export class AuthService {
     return this.keycloak.token;
   }
 
+  /** Après validation du dossier : nouveau jeton, qui contient désormais le rôle CLIENT. */
+  async refreshRoles(): Promise<void> {
+    await this.keycloak.updateToken(-1);
+    this.user.set(this.readUser());
+  }
+
   logout() {
     this.user.set(null);
     void this.keycloak.logout({ redirectUri: window.location.origin });
@@ -48,7 +59,7 @@ export class AuthService {
       id: t['sub'],
       username: t['preferred_username'],
       fullName: t['name'] || t['preferred_username'],
-      role: roles.includes('CONSEILLER') ? 'CONSEILLER' : 'CLIENT',
+      role: roles.includes('ADMIN') ? 'ADMIN' : roles.includes('CONSEILLER') ? 'CONSEILLER' : roles.includes('CLIENT') ? 'CLIENT' : 'PENDING',
     };
   }
 }

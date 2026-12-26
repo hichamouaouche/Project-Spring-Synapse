@@ -7,9 +7,11 @@
       </a>
 
       <nav class="nav-groups" (click)="closeMenu()">
+        @if (auth.isClient() || auth.isAdvisor()) {
         <a class="side-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
           <i class="bi bi-house-door"></i> Accueil
         </a>
+        }
 
         @if (auth.isClient()) {
           <div class="side-group">Mes demandes</div>
@@ -20,6 +22,14 @@
           </a>
           <div class="side-group">Canaux</div>
           <a class="side-link" routerLink="/telegram" routerLinkActive="active"><i class="bi bi-telegram"></i> Mon Telegram</a>
+        }
+
+        @if (auth.isAdmin()) {
+          <div class="side-group">Administration</div>
+          <a class="side-link" routerLink="/admin/dossiers" routerLinkActive="active"><i class="bi bi-person-check"></i> Dossiers à valider</a>
+        }
+        @if (auth.isPending()) {
+          <a class="side-link" routerLink="/ouverture-de-compte" routerLinkActive="active"><i class="bi bi-person-vcard"></i> Ouverture de compte</a>
         }
 
         @if (auth.isAdvisor()) {
@@ -50,12 +60,14 @@
                 aria-controls="sidebar" [attr.aria-expanded]="menuOpen()" aria-label="Ouvrir le menu">
           <i class="bi bi-list"></i>
         </button>
+        @if (auth.isClient() || auth.isAdvisor()) {
         <form class="search" role="search" (submit)="search($event, q.value)">
           <i class="bi bi-search" aria-hidden="true"></i>
           <input #q type="search" name="q" autocomplete="off"
                  [placeholder]="auth.isAdvisor() ? 'Rechercher une demande : référence ou client…' : 'Rechercher une demande par référence…'"
                  aria-label="Rechercher une demande" />
         </form>
+        }
 
         <div class="top-actions">
           <button class="btn btn-sm icon-btn" type="button" (click)="theme.toggle()"
@@ -73,14 +85,14 @@
               <span class="avatar">{{ user.fullName.charAt(0) }}</span>
               <span class="d-none d-sm-block text-start lh-sm">
                 <span class="d-block fw-semibold">{{ user.fullName }}</span>
-                <small class="text-body-secondary">{{ user.role === 'CONSEILLER' ? 'Conseiller' : 'Client' }}</small>
+                <small class="text-body-secondary">{{ auth.roleLabel() }}</small>
               </span>
               <i class="bi bi-chevron-down small text-body-secondary"></i>
             </button>
             <ul class="dropdown-menu dropdown-menu-end">
               <li class="px-3 py-2">
                 <div class="fw-semibold">{{ user.fullName }}</div>
-                <div class="small text-body-secondary">{{ user.role === 'CONSEILLER' ? 'Conseiller' : 'Client' }}</div>
+                <div class="small text-body-secondary">{{ auth.roleLabel() }}</div>
               </li>
               <li><hr class="dropdown-divider" /></li>
               <li>
