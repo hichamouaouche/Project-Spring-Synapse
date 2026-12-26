@@ -11,7 +11,7 @@ Ouverture de compte, demandes de crédit à double validation, notifications et 
 [![CI/CD](https://github.com/hichamouaouche/Project-Spring-Synapse/actions/workflows/ci.yml/badge.svg)](https://github.com/hichamouaouche/Project-Spring-Synapse/actions/workflows/ci.yml)
 ![Java 21](https://img.shields.io/badge/Java-21-007396) ![Spring Boot 4](https://img.shields.io/badge/Spring%20Boot-4-6DB33F) ![Angular 22](https://img.shields.io/badge/Angular-22-DD0031) ![Apache Kafka](https://img.shields.io/badge/Apache%20Kafka-3.9-231F20) ![Keycloak](https://img.shields.io/badge/Keycloak-26-4D4D4D) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1) ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED)
 
-Projet de groupe, module **Systèmes Distribués et DevOps** (Master SDIA, ENSET Mohammedia), encadré par Pr. Mohamed YOUSSFI.
+Projet individuel réalisé par **Hicham OUAOUCHE**, module **Systèmes Distribués et DevOps** (Master SDIA, ENSET Mohammedia), encadré par Pr. Mohamed YOUSSFI.
 Il complète une première version de l'application ([rapport initial](docs/rapport-ebank-v1.md)). Toutes les données présentées sont fictives.
 
 ## Aperçu
