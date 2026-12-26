@@ -32,7 +32,9 @@ export class AdvisorCredits {
   readonly q = input<string>('');
   protected readonly rows = computed(() => {
     const term = (this.q() ?? '').trim().toLowerCase();
-    const list = this.state().data ?? [];
+    const all = this.state().data ?? [];
+    // l'analyste ne voit que les gros crédits passés par un conseiller
+    const list = this.auth.isAnalyst() ? all.filter((c) => !!c.firstApprovedBy) : all;
     const found = term
       ? list.filter((c) => c.reference.toLowerCase().includes(term) || c.customerName.toLowerCase().includes(term))
       : list;

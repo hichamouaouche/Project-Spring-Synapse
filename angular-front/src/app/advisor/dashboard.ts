@@ -65,7 +65,7 @@ export class Dashboard {
   protected readonly latest = computed(() =>
     [...this.credits()].sort((a, b) => b.submittedAt.localeCompare(a.submittedAt)).slice(0, 6));
   protected readonly toProcess = computed(() =>
-    this.credits().filter((c) => c.status === 'PENDING').sort((a, b) => a.submittedAt.localeCompare(b.submittedAt)).slice(0, 5));
+    this.credits().filter((c) => c.status === 'PENDING' && !c.firstApprovedBy).sort((a, b) => a.submittedAt.localeCompare(b.submittedAt)).slice(0, 5));
 
   protected readonly volume = computed(() => {
     const list = this.credits();
