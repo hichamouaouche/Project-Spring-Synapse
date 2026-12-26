@@ -22,6 +22,7 @@ public class AccountApplication {
     private String cin;
     private String address;
     private LocalDate birthDate;
+    private String documentType;    // type de la pièce jointe ; null : dossier déposé avant son exigence
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private ApplicationStatus status;

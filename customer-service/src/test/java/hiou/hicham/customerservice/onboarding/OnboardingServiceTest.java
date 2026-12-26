@@ -4,6 +4,7 @@ import hiou.hicham.customerservice.entities.AccountApplication;
 import hiou.hicham.customerservice.entities.ApplicationStatus;
 import hiou.hicham.customerservice.entities.Customer;
 import hiou.hicham.customerservice.repository.AccountApplicationRepository;
+import hiou.hicham.customerservice.repository.ApplicationDocumentRepository;
 import hiou.hicham.customerservice.repository.CustomerRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
@@ -26,7 +27,9 @@ class OnboardingServiceTest {
     private final CustomerRepository customers = mock(CustomerRepository.class);
     private final IdentityProvider identity = mock(IdentityProvider.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
-    private final OnboardingService service = new OnboardingService(applications, customers, identity, events);
+    private final OnboardingService service = new OnboardingService(applications, customers, identity, events,
+            mock(ApplicationDocumentRepository.class));
+    private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0};
 
     private static ApplicationForm form(LocalDate birth) {
         return new ApplicationForm("+212 600000000", "ab12345", "Mohammedia", birth, true);
@@ -37,6 +40,7 @@ class OnboardingServiceTest {
         a.setId(UUID.randomUUID());
         a.setUserId("u1");
         a.setStatus(status);
+        a.setDocumentType("image/png");
         when(applications.findById(a.getId())).thenReturn(Optional.of(a));
         when(applications.findByUserId("u1")).thenReturn(Optional.of(a));
         return a;
@@ -49,13 +53,13 @@ class OnboardingServiceTest {
 
     @Test
     void mineurRefuse() {
-        assertStatus(() -> service.submit("u1", "N", "n@x.ma", form(LocalDate.now().minusYears(17))), HttpStatus.BAD_REQUEST);
+        assertStatus(() -> service.submit("u1", "N", "n@x.ma", form(LocalDate.now().minusYears(17)), PNG), HttpStatus.BAD_REQUEST);
     }
 
     @Test
     void secondDossierImpossibleTantQueEnAttente() {
         existing(ApplicationStatus.PENDING);
-        assertStatus(() -> service.submit("u1", "N", "n@x.ma", form(LocalDate.of(2000, 1, 1))), HttpStatus.CONFLICT);
+        assertStatus(() -> service.submit("u1", "N", "n@x.ma", form(LocalDate.of(2000, 1, 1)), PNG), HttpStatus.CONFLICT);
     }
 
     @Test
@@ -80,6 +84,22 @@ class OnboardingServiceTest {
     void doubleDecisionImpossible() {
         AccountApplication a = existing(ApplicationStatus.APPROVED);
         assertStatus(() -> service.decide(a.getId(), new Decision(true, null), "Admin"), HttpStatus.CONFLICT);
+        verifyNoInteractions(identity);
+    }
+
+    @Test
+    void pieceVerifieeParSonContenu() {
+        assertThat(IdentityDocument.contentType(PNG)).isEqualTo("image/png");
+        assertStatus(() -> IdentityDocument.contentType("<html>".getBytes()), HttpStatus.BAD_REQUEST);
+        assertStatus(() -> IdentityDocument.contentType(new byte[0]), HttpStatus.BAD_REQUEST);
+        assertStatus(() -> IdentityDocument.contentType(new byte[IdentityDocument.MAX_BYTES + 1]), HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void approbationImpossibleSansPiece() {
+        AccountApplication a = existing(ApplicationStatus.PENDING);
+        a.setDocumentType(null);
+        assertStatus(() -> service.decide(a.getId(), new Decision(true, null), "Agent"), HttpStatus.CONFLICT);
         verifyNoInteractions(identity);
     }
 }

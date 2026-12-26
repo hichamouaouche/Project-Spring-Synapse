@@ -1,9 +1,11 @@
 package hiou.hicham.customerservice.onboarding;
 
 import hiou.hicham.customerservice.entities.AccountApplication;
+import hiou.hicham.customerservice.entities.ApplicationDocument;
 import hiou.hicham.customerservice.entities.ApplicationStatus;
 import hiou.hicham.customerservice.entities.Customer;
 import hiou.hicham.customerservice.repository.AccountApplicationRepository;
+import hiou.hicham.customerservice.repository.ApplicationDocumentRepository;
 import hiou.hicham.customerservice.repository.CustomerRepository;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -23,9 +25,12 @@ public class OnboardingService {
     private final CustomerRepository customers;
     private final IdentityProvider identity;
     private final ApplicationEventPublisher events;
+    private final ApplicationDocumentRepository documents;
 
     public OnboardingService(AccountApplicationRepository applications, CustomerRepository customers,
-                             IdentityProvider identity, ApplicationEventPublisher events) {
+                             IdentityProvider identity, ApplicationEventPublisher events,
+                             ApplicationDocumentRepository documents) {
+        this.documents = documents;
         this.applications = applications;
         this.customers = customers;
         this.identity = identity;
@@ -40,8 +45,13 @@ public class OnboardingService {
         return applications.findAllByOrderBySubmittedAtDesc();
     }
 
+    public ApplicationDocument document(UUID applicationId) {
+        return documents.findById(applicationId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Aucune pièce jointe"));
+    }
+
     @Transactional
-    public AccountApplication submit(String userId, String fullName, String email, ApplicationForm form) {
+    public AccountApplication submit(String userId, String fullName, String email, ApplicationForm form, byte[] document) {
         if (form.birthDate().isAfter(LocalDate.now().minusYears(18))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Il faut avoir au moins 18 ans.");
         }
@@ -53,6 +63,7 @@ public class OnboardingService {
         if (applications.existsByCinAndUserIdNot(cin, userId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Cette pièce d'identité est déjà utilisée.");
         }
+        String documentType = IdentityDocument.contentType(document);
         if (a == null) {
             a = new AccountApplication();
             a.setId(UUID.randomUUID());
@@ -69,6 +80,8 @@ public class OnboardingService {
         a.setDecidedAt(null);
         a.setDecidedBy(null);
         a.setSubmittedAt(Instant.now());
+        a.setDocumentType(documentType);
+        documents.save(new ApplicationDocument(a.getId(), documentType, document));
         return applications.save(a);
     }
 
@@ -82,6 +95,10 @@ public class OnboardingService {
         }
         if (!decision.approved() && (decision.reason() == null || decision.reason().isBlank())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Un motif est obligatoire pour refuser.");
+        }
+        if (decision.approved() && a.getDocumentType() == null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Aucune pièce d'identité : refusez le dossier pour que le demandeur le renvoie.");
         }
         a.setDecidedAt(Instant.now());
         a.setDecidedBy(adminName);
