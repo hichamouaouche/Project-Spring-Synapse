@@ -82,7 +82,7 @@ Les deux parcours de dépôt aboutissent au **même** `credit-service` :
 
 | Composant | Rôle |
 |---|---|
-| **Keycloak** | Authentification (OpenID Connect, Authorization Code + PKCE), rôles `CLIENT` / `CONSEILLER` / `ADMIN`, inscription en ligne, et compte de service `ebank-bot` (rôle `BOT`) pour l'appel MCP. |
+| **Keycloak** | Authentification (OpenID Connect, Authorization Code + PKCE), rôles `CLIENT` / `CONSEILLER` / `ANALYSTE` / `ADMIN`, inscription en ligne, et compte de service `ebank-bot` (rôle `BOT`) pour l'appel MCP. |
 | **Gateway** | Point d'entrée unique, rejette toute requête sans JWT valide, réserve clients/comptes aux conseillers et la validation des dossiers à l'administrateur, **bloque `/mcp`**. |
 | **credit-service** | Demandes de crédit, base propre, API REST, publication des événements Kafka, association Telegram et **outils MCP** (`/mcp`, réservé au rôle `BOT`). |
 | **ebank-bot** | Chatbot : conversation Telegram de dépôt (machine à états, appelle l'outil MCP après confirmation) et assistant IA pour les conseillers. |
@@ -154,6 +154,8 @@ docker compose up -d postgres
 for db in customer_db ebank_db keycloak_db; do docker exec ebank-postgres psql -U ebank -d postgres -c "CREATE DATABASE $db"; done
 ```
 
+Le rôle `ANALYSTE` et le compte `analyste1` ne sont importés que dans un Keycloak neuf. Sur un realm existant, créez-les dans la console d'administration.
+
 Autre possibilité : `docker compose down -v` puis relancer (**toutes les données sont effacées**).
 
 ## 4. Configuration de Kafka
@@ -187,7 +189,8 @@ docker exec ebank-kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-ser
 | `hajar` | `hajar123` | CLIENT (Hajar Rammache) |
 | `youssef` | `youssef123` | CLIENT (Youssef Gouttai) |
 | `conseiller1` | `conseiller1123` | CONSEILLER (Karim Alaoui) |
-| `admin1` | `admin1123` | ADMIN (Nadia Bennani) : validation des nouveaux dossiers |
+| `admin1` | `admin1123` | ADMIN, agent conformité (Nadia Bennani) : validation des nouveaux dossiers |
+| `analyste1` | `analyste1123` | ANALYSTE, analyste risque (Omar Tazi) : seconde validation des gros crédits |
 
 Console d'administration Keycloak : http://localhost:8180 (`admin` / `admin`). Le realm est importé automatiquement depuis
 [infra/keycloak/ebank-realm.json](infra/keycloak/ebank-realm.json). Ces comptes sont des **données fictives de démonstration**.
@@ -201,11 +204,11 @@ sequenceDiagram
     actor P as Prospect
     participant K as Keycloak
     participant C as customer-service
-    actor A as Administrateur
+    actor A as Agent conformité
     participant E as ebank-service
     P->>K: inscription (identifiant, e-mail, mot de passe)
     Note over P,K: connecté, mais sans aucun rôle
-    P->>C: dépôt du dossier (CIN, naissance, téléphone, adresse)
+    P->>C: dépôt du dossier (CIN, naissance, téléphone, adresse, pièce d'identité)
     A->>C: accepte, ou refuse avec un motif
     C->>C: crée le client
     C->>K: attribue le rôle CLIENT
@@ -215,8 +218,21 @@ sequenceDiagram
 ```
 
 Règles appliquées : demandeur majeur, un seul dossier par utilisateur, CIN unique, motif obligatoire en cas de refus (le demandeur peut corriger et renvoyer),
-décision enregistrée avec son auteur et sa date. Si Keycloak est indisponible, l'acceptation est annulée. La protection contre les essais répétés de mot de passe est activée.
+décision enregistrée avec son auteur et sa date. Si Keycloak est indisponible, l'acceptation est annulée.
+La pièce d'identité est obligatoire (JPEG, PNG ou PDF, 2 Mo maximum), son format est lu dans le fichier lui-même et seul l'agent conformité peut la consulter. La protection contre les essais répétés de mot de passe est activée.
 La vérification de l'adresse e-mail n'est pas activée (elle demande un serveur SMTP).
+
+### Séparation des tâches et « quatre yeux »
+
+| Rôle | Décide | Ne peut pas |
+|---|---|---|
+| Agent conformité (`ADMIN`) | ouverture d'un compte | accorder un crédit |
+| Conseiller | crédits ; à partir de 100 000 MAD, première validation seulement | valider un dossier d'ouverture |
+| Analyste risque | seconde validation des gros crédits | accéder aux clients et aux comptes |
+
+Pour un gros crédit accepté par le conseiller, la demande reste « En attente » pour le client, qui n'est pas notifié avant la décision de l'analyste.
+La seconde validation doit venir d'une autre personne, et l'accord comme la décision sont journalisés. Un refus du conseiller est définitif.
+Le seuil se règle avec `ebank.credit.second-approval-threshold` (credit-service). Les vérifications réelles d'une banque (biométrie, listes de sanctions, origine des fonds) ne sont pas reproduites.
 
 ## 6. API (via la Gateway `http://localhost:9999`)
 
@@ -224,13 +240,15 @@ La vérification de l'adresse e-mail n'est pas activée (elle demande un serveur
 |---|---|---|
 | POST | `/CREDIT-SERVICE/credits` | CLIENT : dépose une demande (`amount`, `durationMonths`) |
 | GET | `/CREDIT-SERVICE/credits/me` | CLIENT : ses propres demandes |
-| GET | `/CREDIT-SERVICE/credits/{ref}` | propriétaire ou CONSEILLER (sinon **403**) |
-| GET | `/CREDIT-SERVICE/credits?status=&from=&to=` | CONSEILLER |
-| PUT | `/CREDIT-SERVICE/credits/{ref}/decision` | CONSEILLER : `ACCEPTED` ou `REFUSED` (+ motif obligatoire si refus) |
+| GET | `/CREDIT-SERVICE/credits/{ref}` | propriétaire, CONSEILLER ou ANALYSTE (sinon **403**) |
+| GET | `/CREDIT-SERVICE/credits?status=&from=&to=` | CONSEILLER, ANALYSTE |
+| PUT | `/CREDIT-SERVICE/credits/{ref}/decision` | CONSEILLER, puis ANALYSTE pour un gros crédit : `ACCEPTED` ou `REFUSED` (+ motif obligatoire si refus) |
+| GET | `/CREDIT-SERVICE/credits/policy` | CONSEILLER, ANALYSTE : seuil de la seconde validation |
 | GET | `/CREDIT-SERVICE/credits/stats?from=&to=` | CONSEILLER : compteurs + délai moyen |
 | GET | `/NOTIFICATION-SERVICE/notifications/me` | CLIENT : ses notifications |
-| GET | `/AUDIT-SERVICE/audit/{ref}` | CONSEILLER : historique d'une demande |
-| GET, POST | `/CUSTOMER-SERVICE/onboarding/me` | utilisateur connecté : son dossier d'ouverture de compte |
+| GET | `/AUDIT-SERVICE/audit/{ref}` | CONSEILLER, ANALYSTE : historique d'une demande |
+| GET, POST | `/CUSTOMER-SERVICE/onboarding/me` | utilisateur connecté : son dossier (`multipart`, avec `document`) |
+| GET | `/CUSTOMER-SERVICE/onboarding/admin/applications/{id}/document` | ADMIN : pièce d'identité |
 | GET | `/CUSTOMER-SERVICE/onboarding/admin/applications` | ADMIN : liste des dossiers |
 | PUT | `/CUSTOMER-SERVICE/onboarding/admin/applications/{id}/decision` | ADMIN : `approved`, `reason` |
 
@@ -256,6 +274,7 @@ L'événement est diffusé après le commit en base. Le jeton Keycloak est envoy
 
 Limites connues :
 - Le bot **Discord** (code du projet précédent) utilise toujours l'agent IA avec les outils clients/comptes et n'est pas authentifié : ne l'activer qu'en environnement de démonstration.
+- Les pièces d'identité sont stockées en base sans chiffrement applicatif ni durée de conservation : n'utiliser que des documents fictifs.
 - Le secret du compte de service (`ebank-bot-secret-demo`) est un secret de démonstration à changer hors démo.
 - Hors ouverture de compte, `customer-service` et `ebank-service` (existants) ne valident pas eux-mêmes le JWT ; ils sont protégés par la Gateway : leurs ports ne doivent pas être exposés.
 - Le secret `ebank-onboarding-secret-demo` (compte de service qui attribue le rôle CLIENT, droit `manage-users`) est un secret de démonstration à remplacer hors démo.
@@ -456,11 +475,11 @@ Les données affichées sont fictives (comptes de démonstration).
 
 ![Dossier en attente](docs/screens/27-dossier-en-attente.jpg)
 
-**Administrateur : liste des dossiers**
+**Agent conformité : liste des dossiers**
 
 ![Liste des dossiers](docs/screens/28-admin-dossiers.jpg)
 
-**Administrateur : examen d'un dossier**
+**Agent conformité : examen du dossier et de la pièce (carte fictive)**
 
 ![Examen d'un dossier](docs/screens/29-admin-examen.jpg)
 
@@ -471,6 +490,20 @@ Les données affichées sont fictives (comptes de démonstration).
 **Compte validé : espace client ouvert**
 
 ![Espace client ouvert](docs/screens/31-nouveau-client.jpg)
+
+### 11.7 Gros crédit : quatre yeux
+
+**Conseiller : son accord doit être confirmé**
+
+![Gros crédit, conseiller](docs/screens/32-conseiller-gros-credit.jpg)
+
+**Analyste risque : demandes à valider**
+
+![Gros crédit, liste de l'analyste](docs/screens/33-analyste-liste.jpg)
+
+**Analyste risque : seconde validation**
+
+![Gros crédit, validation](docs/screens/34-analyste-validation.jpg)
 
 ### Design
 
@@ -536,13 +569,13 @@ Il n'y a pas de serveur cible : le pipeline livre des images, il ne les déploie
 
 | Module | Tests | Ce qui est vérifié |
 |---|---|---|
-| credit-service | 6 | bornes du montant et de la durée, motif de refus, décision définitive |
+| credit-service | 10 | bornes du montant et de la durée, motif de refus, décision définitive, quatre yeux |
 | notification-service | 3 | idempotence, événement incomplet |
 | audit-service | 3 | journalisation unique, message illisible |
 | ebank-bot | 13 | conversation de dépôt, démarrage sans clés ni serveurs externes |
-| customer-service | 6 | majorité, dossier unique, motif de refus, décision unique, attribution du rôle |
+| customer-service | 8 | majorité, dossier unique, motif de refus, décision unique, attribution du rôle, pièce d'identité |
 | discovery, gateway, ebank | 1 chacun | démarrage du contexte |
-| angular-front | 8 | menus et accès par rôle, composants |
+| angular-front | 9 | menus et accès par rôle, composants |
 
 ```bash
 mvn -f credit-service/pom.xml verify          # idem pour chaque service
