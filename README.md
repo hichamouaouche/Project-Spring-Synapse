@@ -55,7 +55,7 @@ La cliente et le conseiller côte à côte : chaque action apparaît chez l'autr
 1. [Architecture](#1-architecture) · 2. [Prérequis](#2-prérequis) · 3. [Lancement](#3-lancement) · 4. [Kafka](#4-configuration-de-kafka)
 5. [Comptes](#5-comptes-de-démonstration-keycloak-realm-ebank) · [Ouverture de compte](#ouverture-de-compte-inscription-et-validation) · 6. [API et temps réel](#6-api-via-la-gateway-httplocalhost9999) · 7. [Sécurité](#7-sécurité)
 8. [Scénarios](#8-scénarios-à-tester) · 9. [Telegram](#9-parcours-telegram-mcp) · 10. [Audit](#10-extension-choisie--journal-daudit)
-11. [Captures d'écran](#11-captures-décran) · 12. [Structure](#12-structure-du-dépôt) · 13. [DevOps et CI/CD](#13-devops-et-cicd) · 14. [Tests](#14-tests) · [Azure](#15-déploiement-sur-azure-à-préparer)
+11. [Captures d'écran](#11-captures-décran) · 12. [Structure](#12-structure-du-dépôt) · 13. [DevOps et CI/CD](#13-devops-et-cicd) · 14. [Tests](#14-tests)
 
 ## 1. Architecture
 
@@ -530,17 +530,3 @@ mvn -f credit-service/pom.xml verify          # idem pour chaque service
 cd angular-front && npm ci && npx ng test --watch=false
 ./scripts/test-scenarios.sh                   # 23 vérifications de bout en bout (application démarrée)
 ```
-
-## 15. Déploiement sur Azure (à préparer)
-
-L'application n'est **pas encore accessible à distance** : les adresses sont en `localhost`. L'option la plus simple est une machine virtuelle Linux avec Docker Compose,
-derrière un proxy HTTPS. Avant de l'ouvrir sur Internet :
-
-1. N'exposer que les ports 80/443 (SSH limité à votre adresse) ; bases, Kafka, Eureka et microservices restent internes.
-2. Supprimer les comptes de démonstration et leur liste sur la page de connexion.
-3. Remplacer `admin` / `admin`, les mots de passe des bases et les secrets de démonstration.
-4. Lancer Keycloak en mode production avec TLS, restreindre les URI de redirection et les origines CORS, désactiver le flux « password ».
-5. Renseigner les adresses publiques dans `angular-front/public/config.js` et dans la configuration des services (émetteur des jetons).
-6. Configurer un SMTP (vérification de l'e-mail, mot de passe oublié) et des sauvegardes.
-
-Un même jeton de bot Telegram ne peut pas être interrogé à la fois par l'instance locale et par celle d'Azure.
